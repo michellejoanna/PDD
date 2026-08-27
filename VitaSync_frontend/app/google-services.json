@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "549232720213",
+    "project_id": "vitasync-1b124",
+    "storage_bucket": "vitasync-1b124.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:549232720213:android:0b14d035e0f653eb41d7dc",
+        "android_client_info": {
+          "package_name": "com.simats.vitasync"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTr17Uh-t7_tG5YeNjpetV-EXfyK3keNw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
