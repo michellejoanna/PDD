@@ -81,6 +81,7 @@ export const HomePage = ({
   const completedMeals = strictMeals.filter((m: any) => (blueprintData?.logged_foods || []).includes(m.food));
 
   let calcIntake = completedMeals.reduce((sum: number, m: any) => sum + (parseFloat(m.calories) || 0), 0);
+  if (calcIntake === 0) calcIntake = Number(data.calories || 0);
   
   // NutritionPage uses these exact macro ratios based on intake:
   let p = Math.round((calcIntake * 0.3) / 4);
@@ -271,7 +272,7 @@ export const HomePage = ({
           <div className={`rounded-[2.5rem] p-8 flex flex-col justify-between transition-all duration-500 ${energyCardStyle}`}>
             <div>
               <p className={`text-[10px] font-black uppercase tracking-widest mb-2 opacity-80 ${energySubtitleColor}`}>Daily Energy</p>
-              <h3 className={`text-4xl font-black tracking-tighter leading-none mb-3 ${energyTextColor}`}>{energyText}</h3>
+              <h3 data-testid="dashboard-calories" className={`text-4xl font-black tracking-tighter leading-none mb-3 ${energyTextColor}`}>{energyText}</h3>
               <p className={`text-sm font-medium ${energySubtitleColor}`}>{energyCaption}</p>
             </div>
             <div className="mt-6 flex items-center gap-4">
@@ -354,6 +355,21 @@ export const HomePage = ({
             </div>
           </div>
         </div>
+
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Daily health metrics" data-testid="dashboard-health-metrics">
+          <div className="bg-white border border-slate-100 rounded-2xl p-5">
+            <p className="text-xs font-black uppercase tracking-widest text-slate-400">Steps</p>
+            <p className="mt-2 text-2xl font-black text-slate-900" data-testid="dashboard-steps">{Number(data.daily_steps || data.steps_count || 0).toLocaleString()}</p>
+          </div>
+          <div className="bg-white border border-slate-100 rounded-2xl p-5">
+            <p className="text-xs font-black uppercase tracking-widest text-slate-400">Sleep</p>
+            <p className="mt-2 text-2xl font-black text-slate-900" data-testid="dashboard-sleep">{Math.floor((data.sleep_mins || 0) / 60)}h {(data.sleep_mins || 0) % 60}m</p>
+          </div>
+          <div className="bg-white border border-slate-100 rounded-2xl p-5">
+            <p className="text-xs font-black uppercase tracking-widest text-slate-400">Workout</p>
+            <p className="mt-2 text-2xl font-black text-slate-900" data-testid="dashboard-workout">{Number(data.workout_mins || 0)} min</p>
+          </div>
+        </section>
 
         {/* Bottom row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-7 pb-10">

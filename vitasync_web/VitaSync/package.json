@@ -8,7 +8,13 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:e2e": "node selenium-tests/run-e2e.js"
+    "test:e2e": "node selenium-tests/run-all.js",
+    "test:e2e:all": "node selenium-tests/run-all.js",
+    "test:e2e:auth": "node selenium-tests/run-all.js --suite authentication",
+    "test:e2e:dashboard": "node selenium-tests/run-all.js --suite dashboard",
+    "test:e2e:food": "node selenium-tests/run-all.js --suite food-nutrition",
+    "test:e2e:activity": "node selenium-tests/run-all.js --suite activity-health",
+    "test:e2e:integration": "node selenium-tests/run-all.js --suite integration-e2e"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.4",

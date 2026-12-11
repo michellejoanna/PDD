@@ -112,7 +112,7 @@ export const SecurityPage = () => {
   };
 
   return (
-    <div className="flex-1 bg-slate-50 min-h-screen p-4 md:p-10 flex flex-col items-center">
+    <div className="flex-1 bg-slate-50 min-h-screen p-4 md:p-10 flex flex-col items-center" data-testid="security-page">
       <div className="w-full max-w-lg mt-10">
           <div className="bg-white rounded-[2.5rem] p-10 md:p-12 shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden relative">
               

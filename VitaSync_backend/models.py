@@ -46,6 +46,14 @@ class FoodLog(db.Model):
     fats_g = db.Column(db.Float, default=0.0)
     meal_type = db.Column(db.String(50)) # e.g., Breakfast, Lunch, Snack
 
+class DailyHealthLog(db.Model):
+    __tablename__ = 'daily_health_logs'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    date = db.Column(db.Date, nullable=False, index=True, default=datetime.utcnow().date)
+    metric = db.Column(db.String(30), nullable=False)
+    value = db.Column(db.Integer, nullable=False)
+
 class WorkoutLog(db.Model):
     __tablename__ = 'workout_logs'
     id = db.Column(db.Integer, primary_key=True)

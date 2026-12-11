@@ -123,9 +123,12 @@ def get_home_data():
         'calories': str(today_log.calories_intake), # Send as string for UI parsing
         'calories_trend': cal_trend,
         'workout_mins': str(today_log.workout_mins),
+        'daily_steps': today_log.steps_count,
+        'steps_count': today_log.steps_count,
+        'sleep_mins': today_log.sleep_mins,
         'workout_trend': work_trend,
         'streak': streak_count,
-        'sleep_duration': "0h 0m", # Placeholder since we moved to Steps
+        'sleep_duration': f"{today_log.sleep_mins // 60}h {today_log.sleep_mins % 60}m",
         'sleep_status': "Stable"
     }), 200
 

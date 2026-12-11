@@ -10,6 +10,12 @@ export interface HomeData {
   daily_steps_goal: number;
   ai_feedback: string;
   sleep_data: { day: string; hours: number; recovery: number }[];
+  health_status?: string;
+  streak?: number;
+  calories?: string;
+  workout_mins?: string;
+  steps_count?: number;
+  sleep_mins?: number;
   height?: number | null;
   weight?: number | null;
   dob?: string | null;

@@ -18,6 +18,13 @@ def login():
     
     if user and check_password_hash(user.password_hash, password):
         # Returning full_name so Android can display it on the Home Page
-        return jsonify({'status': 'success', 'message': 'Login successful!', 'user_id': user.id, 'full_name': user.full_name}), 200
+        return jsonify({
+            'status': 'success',
+            'message': 'Login successful!',
+            'user_id': user.id,
+            'id': user.id,
+            'name': user.full_name,
+            'full_name': user.full_name,
+        }), 200
     else:
         return jsonify({'status': 'error', 'message': 'Invalid email or password.'}), 401

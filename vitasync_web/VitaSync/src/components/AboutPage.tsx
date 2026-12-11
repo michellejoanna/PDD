@@ -3,7 +3,7 @@ import { Sparkles } from 'lucide-react';
 
 export const AboutPage = () => {
   return (
-    <div className="flex-1 bg-brand-offwhite min-h-screen p-4 md:p-10 flex items-center justify-center">
+    <div className="flex-1 bg-brand-offwhite min-h-screen p-4 md:p-10 flex items-center justify-center" data-testid="about-page">
       <div className="bg-white rounded-[2.5rem] p-12 shadow-xl shadow-slate-200/50 border border-slate-100 max-w-xl text-center">
         <div className="w-24 h-24 bg-gradient-to-br from-brand-orange to-amber-400 rounded-[2rem] mx-auto flex items-center justify-center mb-8 shadow-2xl shadow-orange-200">
           <Sparkles size={40} className="text-white" />

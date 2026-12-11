@@ -247,7 +247,7 @@ export const ProfilePage = () => {
 
             <div className="text-center md:text-left space-y-2">
               <div className="flex flex-col md:flex-row md:items-center gap-3">
-                <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">My Profile</h1>
+                <h1 data-testid="profile-page" className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">My Profile</h1>
                 {age !== null ? (
                   <span className="bg-orange-50 text-brand-orange text-xs font-black px-3 py-1 rounded-full border border-orange-100 w-fit mx-auto md:mx-0">
                     {age} YEARS OLD

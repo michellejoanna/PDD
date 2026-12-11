@@ -79,6 +79,7 @@ export const LoginPage = ({ onLoginSuccess, onGoToSignup }: LoginPageProps) => {
             <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Email Address</label>
             <input
               type="email"
+              data-testid="login-email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="name@example.com"
@@ -91,6 +92,7 @@ export const LoginPage = ({ onLoginSuccess, onGoToSignup }: LoginPageProps) => {
             <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Password</label>
             <div className="relative">
               <input
+                data-testid="login-password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
@@ -100,6 +102,8 @@ export const LoginPage = ({ onLoginSuccess, onGoToSignup }: LoginPageProps) => {
               />
               <button
                 type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                data-testid="login-password-toggle"
                 onClick={() => setShowPassword(p => !p)}
                 className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-brand-orange transition-colors"
               >
@@ -118,6 +122,7 @@ export const LoginPage = ({ onLoginSuccess, onGoToSignup }: LoginPageProps) => {
 
           <button
             type="submit"
+            data-testid="login-submit"
             disabled={loading}
             className="w-full bg-brand-orange hover:bg-brand-orange-light text-white font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 shadow-xl shadow-orange-200/50 active:scale-[0.97] disabled:opacity-70"
           >
@@ -130,6 +135,7 @@ export const LoginPage = ({ onLoginSuccess, onGoToSignup }: LoginPageProps) => {
           New here?{' '}
           <button
             type="button"
+            data-testid="go-to-signup"
             onClick={onGoToSignup}
             className="text-brand-orange hover:text-brand-orange-light transition-colors underline underline-offset-4 decoration-2"
           >

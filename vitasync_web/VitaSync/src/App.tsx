@@ -9,6 +9,8 @@ import { SettingsPage } from './components/SettingsPage';
 import { ProfilePage } from './components/ProfilePage';
 import { NutritionPage } from './components/NutritionPage';
 import { FitnessPage } from './components/FitnessPage';
+import { FoodLogPage } from './components/FoodLogPage';
+import { ActivityHealthPage } from './components/ActivityHealthPage';
 import { AboutPage } from './components/AboutPage';
 import { SecurityPage } from './components/SecurityPage';
 import { Routes, Route, useNavigate } from 'react-router-dom';
@@ -98,6 +100,7 @@ const Dashboard = ({
         setData({ 
           ...defaultHomeData, 
           ...homeJson,
+          daily_steps: Number(homeJson.steps_count ?? homeJson.daily_steps ?? 0),
           height: profileJson.height || homeJson.height,
           weight: profileJson.weight || homeJson.weight,
           dob: profileJson.dob || profileJson.birth_date // Backend might use dob or birth_date
@@ -149,6 +152,10 @@ const Dashboard = ({
             onGoToProfile={() => setActiveSidebarPage('Profile')} 
           />
         );
+      case 'Food Log':
+        return <FoodLogPage />;
+      case 'Activity':
+        return <ActivityHealthPage />;
       case 'Fitness':
         return (
           <FitnessPage 
@@ -175,7 +182,7 @@ const Dashboard = ({
           navigate('/');
         }}
       />
-      <div className="flex-1 ml-64 flex flex-col min-h-screen">
+      <div className="flex-1 ml-20 md:ml-64 flex flex-col min-h-screen">
         <Header
           userName={userName}
           activeTab={activeHeaderTab}
@@ -191,9 +198,20 @@ const Dashboard = ({
   );
 };
 
+function isE2ERun() {
+  return new URLSearchParams(window.location.search).get('e2e') === '1';
+}
+
+function initialView(): AppView {
+  if (!isE2ERun()) return 'splash';
+  const storedId = localStorage.getItem('current_user_id');
+  const storedName = localStorage.getItem('user_name');
+  return storedId && storedName ? 'dashboard' : 'login';
+}
+
 // ── Root App ───────────────────────────────────────────────────────────────
 function App() {
-  const [view, setView] = useState<AppView>('splash');
+  const [view, setView] = useState<AppView>(initialView);
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
 
@@ -206,11 +224,10 @@ function App() {
     if (storedId && storedName && storedEmail) {
       setUserName(storedName);
       setUserEmail(storedEmail);
-      // Brief splash for branding
-      const timer = setTimeout(() => setView('dashboard'), 2500);
+      const timer = setTimeout(() => setView('dashboard'), isE2ERun() ? 0 : 2500);
       return () => clearTimeout(timer);
-    } else {
-      // If no valid session, let the splash complete naturally
+    } else if (isE2ERun()) {
+      setView('login');
     }
   }, []);
 

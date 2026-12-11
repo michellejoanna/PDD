@@ -109,6 +109,8 @@ export const Header = ({ userName, activeTab, onTabChange }: HeaderProps) => {
         <div className="flex items-center gap-3">
           {/* AI Sparkle */}
           <button
+            type="button"
+            data-testid="header-ai"
             onClick={() => setShowAI(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-400 text-white text-sm font-bold shadow-md shadow-orange-200/50 hover:shadow-lg hover:shadow-orange-200/70 transition-all duration-200 hover:-translate-y-0.5 active:scale-95"
           >
@@ -119,6 +121,8 @@ export const Header = ({ userName, activeTab, onTabChange }: HeaderProps) => {
           {/* Profile Dropdown */}
           <div className="relative" ref={menuRef}>
             <button 
+              type="button"
+              data-testid="header-profile-menu"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className="w-10 h-10 rounded-full bg-brand-orange flex items-center justify-center text-white font-black text-sm cursor-pointer hover:ring-2 hover:ring-brand-orange/30 transition-all"
             >
@@ -129,13 +133,13 @@ export const Header = ({ userName, activeTab, onTabChange }: HeaderProps) => {
               <div className="absolute right-0 top-14 w-48 bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden z-50">
                 <ul className="py-2 text-sm text-slate-700 font-medium">
                   <li>
-                    <button className="w-full text-left px-4 py-2 hover:bg-slate-50" onClick={() => { setIsMenuOpen(false); navigate('/about'); }}>About</button>
+                    <button data-testid="header-about" className="w-full text-left px-4 py-2 hover:bg-slate-50" onClick={() => { setIsMenuOpen(false); navigate('/about'); }}>About</button>
                   </li>
                   <li>
-                    <button className="w-full text-left px-4 py-2 hover:bg-slate-50" onClick={() => { setIsMenuOpen(false); navigate('/security'); }}>Change Password</button>
+                    <button data-testid="header-change-password" className="w-full text-left px-4 py-2 hover:bg-slate-50" onClick={() => { setIsMenuOpen(false); navigate('/security'); }}>Change Password</button>
                   </li>
                   <li>
-                    <button className="w-full text-left px-4 py-2 hover:bg-slate-50 text-rose-500" onClick={() => { setIsMenuOpen(false); setIsLogoutModalOpen(true); }}>Logout</button>
+                    <button data-testid="header-logout" className="w-full text-left px-4 py-2 hover:bg-slate-50 text-rose-500" onClick={() => { setIsMenuOpen(false); setIsLogoutModalOpen(true); }}>Logout</button>
                   </li>
                   <li>
                     <button className="w-full text-left px-4 py-2 hover:bg-slate-50 text-rose-600 font-bold" onClick={() => { setIsMenuOpen(false); setIsDeleteModalOpen(true); }}>Delete Account</button>
@@ -154,7 +158,7 @@ export const Header = ({ userName, activeTab, onTabChange }: HeaderProps) => {
             <h2 className="text-2xl font-black text-slate-900 mb-4">Are you sure you want to log out?</h2>
             <div className="flex gap-4 mt-8">
               <button onClick={() => setIsLogoutModalOpen(false)} className="flex-1 py-3 font-bold text-slate-500 hover:text-slate-800 transition-colors">Cancel</button>
-              <button onClick={handleLogout} className="flex-1 py-3 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-xl shadow-md transition-all">Yes, Logout</button>
+              <button data-testid="header-confirm-logout" onClick={handleLogout} className="flex-1 py-3 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-xl shadow-md transition-all">Yes, Logout</button>
             </div>
           </div>
         </div>
@@ -209,6 +213,8 @@ export const Header = ({ userName, activeTab, onTabChange }: HeaderProps) => {
                 </div>
               </div>
               <button
+                type="button"
+                data-testid="header-ai-close"
                 onClick={() => setShowAI(false)}
                 className="w-8 h-8 bg-white/20 rounded-xl flex items-center justify-center text-white hover:bg-white/30 transition-colors"
               >

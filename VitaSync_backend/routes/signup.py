@@ -35,10 +35,17 @@ def signup():
     
     db.session.add(new_user)
     db.session.commit()
-    return jsonify({'status': 'success', 'message': 'Registration successful!'}), 201
+    return jsonify({
+        'status': 'success',
+        'message': 'Registration successful!',
+        'user_id': new_user.id,
+        'id': new_user.id,
+        'name': new_user.full_name,
+        'fullName': new_user.full_name,
+    }), 201
 
 # PHASE 26: Complete Account Deletion
-from models import DailyLog, FoodLog, WorkoutLog, UserGoal, MasterBlueprint
+from models import DailyHealthLog, DailyLog, FoodLog, WorkoutLog, UserGoal, MasterBlueprint
 
 @signup_bp.route('/delete_account', methods=['POST'])
 def delete_account():
@@ -55,6 +62,7 @@ def delete_account():
     try:
         # Wipe all child records first to avoid foreign key constraints
         DailyLog.query.filter_by(user_id=user_id).delete()
+        DailyHealthLog.query.filter_by(user_id=user_id).delete()
         FoodLog.query.filter_by(user_id=user_id).delete()
         WorkoutLog.query.filter_by(user_id=user_id).delete()
         UserGoal.query.filter_by(user_id=user_id).delete()
