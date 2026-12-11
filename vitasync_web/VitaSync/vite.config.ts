@@ -14,7 +14,7 @@ export default defineConfig({
     host: '0.0.0.0',
     proxy: {
       '/api': {
-        target: 'http://172.20.10.3:5000',
+        target: process.env.API_PROXY_TARGET || 'http://172.20.10.3:5000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, '')
       }
