@@ -1,0 +1,7 @@
+{
+  "name": "vitasync-security-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node run-security.js" },
+  "dependencies": { "exceljs": "^4.4.0" }
+}

@@ -1,12 +1,8 @@
 name: VitaSync Selenium E2E
 
+# Full 35-case suite: run manually from the Actions tab.
+# Pushes run repeat-400-tests.yml instead (one case x 400 per section).
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:

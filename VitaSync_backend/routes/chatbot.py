@@ -12,7 +12,8 @@ chatbot_bp = Blueprint('chatbot_bp', __name__)
 
 # Configure the new Gemini Client safely!
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-client = genai.Client(api_key=GEMINI_API_KEY)
+# Initialize Gemini only when an API key is available
+client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
 @chatbot_bp.route('/ask_ai', methods=['POST'])
 def ask_ai():
@@ -22,6 +23,9 @@ def ask_ai():
     
     if not user_message:
         return jsonify({'status': 'error', 'message': 'Message is empty.'}), 400
+    # Gemini is optional during automated testing
+    if client is None:
+        return jsonify({'status': 'error','message': 'AI chatbot is currently unavailable.'}), 503
 
     user = User.query.get(user_id) if user_id else None
     

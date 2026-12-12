@@ -1,0 +1,8 @@
+{
+  "name": "vitasync-appium-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node run-appium.js" },
+  "dependencies": { "exceljs": "^4.4.0", "webdriverio": "^9.0.0" },
+  "devDependencies": { "appium": "^2.11.0" }
+}

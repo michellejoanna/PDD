@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 *.local
+/selenium-tests/reports/
+/selenium-tests/screenshots/
+/selenium-tests/logs/
 
 # Editor directories and files
 .vscode/*

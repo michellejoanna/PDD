@@ -45,6 +45,14 @@ function requestedCaseId() {
   return index < 0 ? null : process.argv[index + 1];
 }
 
+function requestedRepeat() {
+  const index = process.argv.indexOf('--repeat');
+  if (index < 0) return 1;
+  const count = Number(process.argv[index + 1]);
+  if (!Number.isInteger(count) || count < 1) throw new Error('--repeat needs a positive whole number');
+  return count;
+}
+
 async function findFreePort() {
   const server = createServer();
   server.listen(0, '127.0.0.1');
@@ -185,6 +193,8 @@ async function main() {
   await Promise.all([mkdir(reportsDir, { recursive: true }), mkdir(screenshotsDir, { recursive: true }), mkdir(logsDir, { recursive: true })]);
   const selectedName = requestedSuite();
   const selectedCaseId = requestedCaseId();
+  const repeat = requestedRepeat();
+  if (repeat > 1 && !selectedCaseId) throw new Error('--repeat only works together with --case-id');
   const caseSuite = selectedCaseId && suites.find((suite) => suite.cases.some((testCase) => testCase.id === selectedCaseId));
   if (selectedCaseId && !caseSuite) throw new Error(`Unknown test case ID: ${selectedCaseId}`);
   if (selectedName && selectedCaseId && caseSuite.name !== selectedName) throw new Error(`Case ${selectedCaseId} does not belong to suite ${selectedName}`);
@@ -223,7 +233,10 @@ async function main() {
     await context.driver.manage().setTimeouts({ implicit: 0, pageLoad: 30000, script: 30000 });
 
     for (const suite of selectedSuites) {
-      const casesToRun = selectedCaseId ? suite.cases.filter((testCase) => testCase.id === selectedCaseId) : suite.cases;
+      const matched = selectedCaseId ? suite.cases.filter((testCase) => testCase.id === selectedCaseId) : suite.cases;
+      const casesToRun = repeat > 1
+        ? Array.from({ length: repeat }, (_, i) => ({ ...matched[0], id: `${matched[0].id}-R${String(i + 1).padStart(3, '0')}` }))
+        : matched;
       suiteRuns.push(await runSuite(context, suite, casesToRun));
     }
     if (suiteRuns.length) {

@@ -25,6 +25,19 @@ function countsFor(results) {
   return Object.fromEntries(statusNames.map((status) => [status, results.filter((result) => result.status === status).length]));
 }
 
+function durationStats(results) {
+  const times = results.filter((result) => result.status === 'PASS' || result.status === 'FAIL').map((result) => result.durationMs).sort((a, b) => a - b);
+  if (!times.length) return [];
+  const avg = times.reduce((sum, value) => sum + value, 0) / times.length;
+  const p95 = times[Math.min(times.length - 1, Math.ceil(times.length * 0.95) - 1)];
+  return [
+    { metric: 'Min case duration (ms)', result: times[0] },
+    { metric: 'Average case duration (ms)', result: Math.round(avg) },
+    { metric: 'P95 case duration (ms)', result: p95 },
+    { metric: 'Max case duration (ms)', result: times[times.length - 1] },
+  ];
+}
+
 function styleHeader(sheet) {
   const header = sheet.getRow(1);
   header.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -164,6 +177,7 @@ export async function writeSuiteReport({ suite, results, startedAt, durationMs, 
     { metric: 'Not Executed', result: notExecuted },
     { metric: 'Pass percentage', result: `${(passPercent * 100).toFixed(2)}%` },
     { metric: 'Fail percentage', result: `${(failPercent * 100).toFixed(2)}%` },
+    ...durationStats(results),
   ]);
   styleHeader(summary);
 
@@ -203,7 +217,7 @@ export async function writeSuiteReport({ suite, results, startedAt, durationMs, 
   });
   chartBuffers.forEach((buffer, index) => {
     const imageId = workbook.addImage({ buffer, extension: 'png' });
-    summary.addImage(imageId, { tl: { col: 0, row: 13 + index * 17 }, ext: { width: 520, height: 260 } });
+    summary.addImage(imageId, { tl: { col: 0, row: 17 + index * 17 }, ext: { width: 520, height: 260 } });
   });
 
   const reportPath = join(reportDir, suite.report);

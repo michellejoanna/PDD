@@ -1,0 +1,7 @@
+{
+  "name": "vitasync-load-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node run-load.js" },
+  "dependencies": { "exceljs": "^4.4.0" }
+}

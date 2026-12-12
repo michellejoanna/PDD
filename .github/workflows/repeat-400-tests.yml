@@ -1,0 +1,202 @@
+name: VitaSync 4-Section Tests (1 case x 400)
+
+# Each section runs one passing test case 400 times and uploads an Excel report.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      repeat:
+        description: How many times to repeat each test case
+        default: '400'
+
+permissions:
+  contents: read
+
+env:
+  REPEAT: ${{ github.event.inputs.repeat || '400' }}
+
+jobs:
+  selenium:
+    name: 1. Selenium Web E2E (AUTH001 x ${{ github.event.inputs.repeat || '400' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: vitasync_web/VitaSync/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: VitaSync_backend/requirements.txt
+      - run: python -m pip install -r VitaSync_backend/requirements.txt
+      - name: Install Chrome and ChromeDriver
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+          install-dependencies: true
+          install-chromedriver: true
+      - name: Add browser binaries to PATH
+        run: |
+          echo "$(dirname "${{ steps.chrome.outputs.chrome-path }}")" >> "$GITHUB_PATH"
+          echo "$(dirname "${{ steps.chrome.outputs.chromedriver-path }}")" >> "$GITHUB_PATH"
+      - working-directory: vitasync_web/VitaSync
+        run: npm ci
+      - name: Run AUTH001 repeatedly
+        working-directory: vitasync_web/VitaSync
+        env:
+          PYTHON: python
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: node selenium-tests/run-all.js --case-id AUTH001 --repeat "$REPEAT"
+      - name: Upload Selenium Excel report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 1-Selenium-Excel-Report
+          path: |
+            vitasync_web/VitaSync/selenium-tests/reports/*.xlsx
+            vitasync_web/VitaSync/selenium-tests/logs/**/*.log
+            vitasync_web/VitaSync/selenium-tests/screenshots/**/*.png
+          retention-days: 30
+
+  appium:
+    name: 2. Appium Android E2E (APP001 x ${{ github.event.inputs.repeat || '400' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Build debug APK
+        working-directory: VitaSync_frontend
+        run: bash ./gradlew assembleDebug --no-daemon
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: appium-tests/package-lock.json
+      - name: Install Appium and UiAutomator2 driver
+        working-directory: appium-tests
+        run: |
+          npm ci
+          npx appium driver install uiautomator2
+      - name: Run APP001 on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash appium-tests/ci-run.sh
+      - name: Upload Appium Excel report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2-Appium-Excel-Report
+          path: |
+            appium-tests/reports/*.xlsx
+            appium-tests/appium.log
+            appium-tests/screenshots/*.png
+          retention-days: 30
+
+  load:
+    name: 3. Baseline Load Test (LOAD001 x ${{ github.event.inputs.repeat || '400' }}, 100 users)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: VitaSync_backend/requirements.txt
+      - run: python -m pip install -r VitaSync_backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: load-tests/package-lock.json
+      - name: Start Flask backend
+        working-directory: VitaSync_backend
+        env:
+          DATABASE_URL: sqlite:///${{ runner.temp }}/load.sqlite
+          PORT: '5000'
+          FLASK_DEBUG: '0'
+        run: |
+          nohup python app.py > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:5000/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/backend.log"; exit 1
+      - name: Run LOAD001
+        working-directory: load-tests
+        env:
+          VITASYNC_API_BASE_URL: http://127.0.0.1:5000
+          CONCURRENCY: '100'
+        run: |
+          npm ci
+          node run-load.js
+      - name: Upload load test Excel report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3-Load-Test-Excel-Report
+          path: load-tests/reports/*.xlsx
+          retention-days: 30
+
+  security:
+    name: 4. Security Test (SEC001 x ${{ github.event.inputs.repeat || '400' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: VitaSync_backend/requirements.txt
+      - run: python -m pip install -r VitaSync_backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: security-tests/package-lock.json
+      - name: Start Flask backend
+        working-directory: VitaSync_backend
+        env:
+          DATABASE_URL: sqlite:///${{ runner.temp }}/security.sqlite
+          PORT: '5000'
+          FLASK_DEBUG: '0'
+        run: |
+          nohup python app.py > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:5000/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/backend.log"; exit 1
+      - name: Run SEC001
+        working-directory: security-tests
+        env:
+          VITASYNC_API_BASE_URL: http://127.0.0.1:5000
+        run: |
+          npm ci
+          node run-security.js
+      - name: Upload security Excel report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 4-Security-Excel-Report
+          path: security-tests/Vulnerability Test Results/
+          retention-days: 30

@@ -14,7 +14,8 @@
     "test:e2e:dashboard": "node selenium-tests/run-all.js --suite dashboard",
     "test:e2e:food": "node selenium-tests/run-all.js --suite food-nutrition",
     "test:e2e:activity": "node selenium-tests/run-all.js --suite activity-health",
-    "test:e2e:integration": "node selenium-tests/run-all.js --suite integration-e2e"
+    "test:e2e:integration": "node selenium-tests/run-all.js --suite integration-e2e",
+    "test:e2e:repeat": "node selenium-tests/run-all.js --case-id AUTH001 --repeat 400"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.4",
