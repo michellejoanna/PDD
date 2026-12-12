@@ -47,7 +47,20 @@ function styleHeader(sheet) {
   sheet.views = [{ state: 'frozen', ySplit: 1 }];
 }
 
+// Charts are drawn in the browser; if it is broken or slow, the report is written without them.
 async function renderCharts(driver, chartData) {
+  try {
+    return await Promise.race([
+      drawCharts(driver, chartData),
+      new Promise((resolve) => setTimeout(() => resolve([]), 15000)),
+    ]);
+  } catch (error) {
+    console.error(`[REPORT] Charts skipped: ${error.message}`);
+    return [];
+  }
+}
+
+async function drawCharts(driver, chartData) {
   const images = await driver.executeAsyncScript((data, done) => {
     const palette = ['#138A62', '#C74440', '#D99818', '#738197'];
     const makeCanvas = (title) => {

@@ -54,7 +54,7 @@ jobs:
         env:
           PYTHON: python
           CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
-        run: node selenium-tests/run-all.js --case-id AUTH001 --repeat "$REPEAT"
+        run: node selenium-tests/run-all.js --case-id AUTH001 --repeat "$REPEAT" --max-minutes 45
       - name: Upload Selenium Excel report
         if: always()
         uses: actions/upload-artifact@v4

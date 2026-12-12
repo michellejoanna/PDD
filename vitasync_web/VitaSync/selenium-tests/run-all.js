@@ -53,6 +53,33 @@ function requestedRepeat() {
   return count;
 }
 
+function requestedMaxMinutes() {
+  const index = process.argv.indexOf('--max-minutes');
+  return index < 0 ? 0 : Number(process.argv[index + 1]) || 0;
+}
+
+function withTimeout(promise, ms, label) {
+  if (!ms) return promise;
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise).finally(() => clearTimeout(timer)),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error(`${label} took longer than ${ms / 1000}s`), { timedOut: true })), ms);
+    }),
+  ]);
+}
+
+async function startBrowser(context) {
+  if (context.driver) {
+    const old = context.driver;
+    context.driver = null;
+    await withTimeout(closeCdpConnection(old).catch(() => {}), 5000, 'DevTools cleanup').catch(() => {});
+    await withTimeout(old.quit().catch(() => {}), 10000, 'Chrome quit').catch(() => {});
+  }
+  context.driver = await withTimeout(new Builder().forBrowser('chrome').setChromeOptions(buildChromeOptions()).build(), 60000, 'Chrome start');
+  await context.driver.manage().setTimeouts({ implicit: 0, pageLoad: 30000, script: 30000 });
+}
+
 async function findFreePort() {
   const server = createServer();
   server.listen(0, '127.0.0.1');
@@ -115,7 +142,7 @@ async function captureFailure(context, testCase) {
   const name = `${testCase.id.toLowerCase()}-${testCase.scenario.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-failure.png`;
   const screenshotPath = join(screenshotsDir, name);
   try {
-    await writeFile(screenshotPath, await context.driver.takeScreenshot(), 'base64');
+    await writeFile(screenshotPath, await withTimeout(context.driver.takeScreenshot(), 10000, 'Screenshot'), 'base64');
     return `screenshots/${name}`;
   } catch (error) {
     return `Screenshot capture failed: ${error.message}`;
@@ -141,6 +168,11 @@ async function runSuite(context, suite, testCases = suite.cases) {
       results.push(createResult(testCase, 'NOT EXECUTED', `Stopped after ${consecutiveFailures} failures in a row; see the first failures for the cause.`));
       continue;
     }
+    if (context.stopReason || (context.deadline && Date.now() > context.deadline)) {
+      context.stopReason ||= 'Time budget (--max-minutes) used up';
+      results.push(createResult(testCase, 'NOT EXECUTED', `${context.stopReason}; this case was not executed.`));
+      continue;
+    }
     if (setupError) {
       const result = createResult(testCase, 'BLOCKED', 'Suite setup did not complete; this case was not executed.', 0, setupError.stack || setupError.message);
       results.push(result);
@@ -158,20 +190,36 @@ async function runSuite(context, suite, testCases = suite.cases) {
 
     const caseStart = Date.now();
     try {
-      const actualResult = await testCase.execute(context);
+      const actualResult = await withTimeout(testCase.execute(context), context.caseTimeoutMs, testCase.id);
       const result = createResult(testCase, 'PASS', actualResult || 'All Selenium assertions passed.', Date.now() - caseStart);
       results.push(result);
       priorResults.set(testCase.id, result);
       consecutiveFailures = 0;
       console.log(`[PASS] ${testCase.id} ${testCase.scenario}`);
     } catch (error) {
+      const durationMs = Date.now() - caseStart;
       const screenshot = await captureFailure(context, testCase);
-      const result = createResult(testCase, 'FAIL', 'A Selenium interaction or assertion did not match the expected behavior.', Date.now() - caseStart, error.stack || error.message || String(error), screenshot);
+      if (error.timedOut) {
+        console.error(`[RESTART] ${testCase.id} timed out; restarting Chrome`);
+        await startBrowser(context).catch((restartError) => {
+          context.stopReason = `Chrome could not restart: ${restartError.message}`;
+        });
+      }
+      const result = createResult(testCase, 'FAIL', 'A Selenium interaction or assertion did not match the expected behavior.', durationMs, error.stack || error.message || String(error), screenshot);
       results.push(result);
       priorResults.set(testCase.id, result);
       consecutiveFailures += 1;
       console.error(`[FAIL] ${testCase.id} ${testCase.scenario}: ${error.message || error}`);
     }
+    if (context.progressEvery && results.length % context.progressEvery === 0) {
+      const passed = results.filter((r) => r.status === 'PASS').length;
+      console.log(`[PROGRESS] ${results.length}/${testCases.length} done, ${passed} passed, ${results.length - passed} failed, ${((Date.now() - suiteStartMs) / 1000).toFixed(0)}s elapsed`);
+    }
+  }
+
+  if (context.progressEvery) {
+    const done = results.filter((r) => r.status === 'PASS' || r.status === 'FAIL').length;
+    console.log(`[DONE] ${done}/${testCases.length} executed`);
   }
 
   try {
@@ -230,6 +278,10 @@ async function main() {
     cleanupErrors: [],
     driver: null,
     maxConsecutiveFailures: repeat > 1 ? 5 : 0,
+    caseTimeoutMs: repeat > 1 ? 30000 : 0,
+    progressEvery: repeat > 1 ? 25 : 0,
+    deadline: requestedMaxMinutes() ? Date.now() + requestedMaxMinutes() * 60000 : 0,
+    stopReason: '',
   };
   const suiteRuns = [];
   const startupFailures = [];
@@ -237,8 +289,13 @@ async function main() {
   try {
     await waitForService(`${backendBaseUrl}/health`, backend, 'Flask backend');
     await waitForService(frontendBaseUrl, frontend, 'Vite frontend');
-    context.driver = await new Builder().forBrowser('chrome').setChromeOptions(buildChromeOptions()).build();
-    await context.driver.manage().setTimeouts({ implicit: 0, pageLoad: 30000, script: 30000 });
+    await startBrowser(context);
+    for (const signal of ['SIGINT', 'SIGTERM']) {
+      process.once(signal, () => {
+        context.stopReason = `Stopped by ${signal} (job cancelled)`;
+        console.error(`[STOP] ${signal} received; finishing the current case and writing the report`);
+      });
+    }
 
     for (const suite of selectedSuites) {
       const matched = selectedCaseId ? suite.cases.filter((testCase) => testCase.id === selectedCaseId) : suite.cases;
@@ -262,8 +319,8 @@ async function main() {
     console.error(`[STARTUP FAIL] ${error.stack || error}`);
   } finally {
     if (context.driver) {
-      await closeCdpConnection(context.driver).catch((error) => context.cleanupErrors.push(`DevTools cleanup: ${error.message}`));
-      await context.driver.quit().catch((error) => context.cleanupErrors.push(`Chrome cleanup: ${error.message}`));
+      await withTimeout(closeCdpConnection(context.driver), 5000, 'DevTools cleanup').catch((error) => context.cleanupErrors.push(`DevTools cleanup: ${error.message}`));
+      await withTimeout(context.driver.quit(), 15000, 'Chrome quit').catch((error) => context.cleanupErrors.push(`Chrome cleanup: ${error.message}`));
     }
     for (const userId of context.cleanupUserIds) await deleteApiUser(context, userId);
     backend.child.kill('SIGTERM');
