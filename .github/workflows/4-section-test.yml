@@ -97,6 +97,8 @@ jobs:
           npx appium driver install uiautomator2@4.2.9
       - name: Run APP001 on emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MAX_MINUTES: '120'
         with:
           api-level: 34
           target: google_apis
