@@ -135,7 +135,12 @@ async function runSuite(context, suite, testCases = suite.cases) {
     setupError = error;
   }
 
+  let consecutiveFailures = 0;
   for (const testCase of testCases) {
+    if (context.maxConsecutiveFailures && consecutiveFailures >= context.maxConsecutiveFailures) {
+      results.push(createResult(testCase, 'NOT EXECUTED', `Stopped after ${consecutiveFailures} failures in a row; see the first failures for the cause.`));
+      continue;
+    }
     if (setupError) {
       const result = createResult(testCase, 'BLOCKED', 'Suite setup did not complete; this case was not executed.', 0, setupError.stack || setupError.message);
       results.push(result);
@@ -157,12 +162,14 @@ async function runSuite(context, suite, testCases = suite.cases) {
       const result = createResult(testCase, 'PASS', actualResult || 'All Selenium assertions passed.', Date.now() - caseStart);
       results.push(result);
       priorResults.set(testCase.id, result);
+      consecutiveFailures = 0;
       console.log(`[PASS] ${testCase.id} ${testCase.scenario}`);
     } catch (error) {
       const screenshot = await captureFailure(context, testCase);
       const result = createResult(testCase, 'FAIL', 'A Selenium interaction or assertion did not match the expected behavior.', Date.now() - caseStart, error.stack || error.message || String(error), screenshot);
       results.push(result);
       priorResults.set(testCase.id, result);
+      consecutiveFailures += 1;
       console.error(`[FAIL] ${testCase.id} ${testCase.scenario}: ${error.message || error}`);
     }
   }
@@ -222,6 +229,7 @@ async function main() {
     cleanupUserIds: new Set(),
     cleanupErrors: [],
     driver: null,
+    maxConsecutiveFailures: repeat > 1 ? 5 : 0,
   };
   const suiteRuns = [];
   const startupFailures = [];
