@@ -1,6 +1,6 @@
-name: VitaSync 4-Section Tests (1 case x 400)
+name: 4 Section Test
 
-# Each section runs one passing test case 400 times and uploads an Excel report.
+# Sections: Selenium web, Appium Android, load, security. Each uploads an Excel report.
 on:
   push:
     branches: [main]
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       repeat:
-        description: How many times to repeat each test case
+        description: Number of test runs per section
         default: '400'
 
 permissions:
@@ -20,7 +20,7 @@ env:
 
 jobs:
   selenium:
-    name: 1. Selenium Web E2E (AUTH001 x ${{ github.event.inputs.repeat || '400' }})
+    name: 1. Selenium Web E2E
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -67,7 +67,7 @@ jobs:
           retention-days: 30
 
   appium:
-    name: 2. Appium Android E2E (APP001 x ${{ github.event.inputs.repeat || '400' }})
+    name: 2. Appium Android E2E
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -117,7 +117,7 @@ jobs:
           retention-days: 30
 
   load:
-    name: 3. Baseline Load Test (LOAD001 x ${{ github.event.inputs.repeat || '400' }}, 100 users)
+    name: 3. Baseline Load Test (100 users)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -160,7 +160,7 @@ jobs:
           retention-days: 30
 
   security:
-    name: 4. Security Test (SEC001 x ${{ github.event.inputs.repeat || '400' }})
+    name: 4. Security Test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

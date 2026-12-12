@@ -1,4 +1,4 @@
-// Baseline load test: one passing case (valid login) repeated REPEAT times by CONCURRENCY virtual users.
+// Baseline load test: valid login, run REPEAT times by CONCURRENCY virtual users.
 import { appendFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

@@ -1,4 +1,4 @@
-// Security test: one passing case (SQL injection on login is rejected) repeated REPEAT times.
+// Security test: SQL injection on login is rejected, run REPEAT times.
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { appendFile, writeFile } from 'node:fs/promises';

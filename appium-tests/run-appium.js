@@ -1,4 +1,4 @@
-// Appium Android E2E: one passing case (cold launch reaches the login screen) repeated REPEAT times.
+// Appium Android E2E: cold launch reaches the login screen, run REPEAT times.
 import { appendFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
