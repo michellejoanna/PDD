@@ -4,6 +4,11 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 MAX_MINUTES="${MAX_MINUTES:-100}"
+# Same Android tools as ci-emulator.sh (adb is not on the default PATH of the runner).
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK"
+export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
+command -v adb >/dev/null || { echo "[FAIL] adb not found in $SDK/platform-tools"; exit 1; }
 
 npx appium --log appium.log --log-level warn &
 APPIUM_PID=$!
