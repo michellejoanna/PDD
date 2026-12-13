@@ -12,11 +12,13 @@ from dotenv import load_dotenv
 
 scanner_bp = Blueprint('scanner', __name__)
 
+from storage import UPLOAD_ROOT
+
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # Ensure temp upload folder exists for scanner
-UPLOAD_FOLDER = 'uploads/temp_scans'
+UPLOAD_FOLDER = os.path.join(UPLOAD_ROOT, 'temp_scans')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 @scanner_bp.route('/analyze_food', methods=['POST'])

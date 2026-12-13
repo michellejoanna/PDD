@@ -13,6 +13,7 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 profile_bp = Blueprint('profile_bp', __name__)
 
 UPLOAD_FOLDER = 'uploads'
+from storage import UPLOAD_ROOT, upload_path
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
 def allowed_file(filename):
@@ -112,19 +113,19 @@ def update_profile():
     if 'profile_image' in request.files:
         file = request.files['profile_image']
         if file and allowed_file(file.filename):
-            os.makedirs(UPLOAD_FOLDER, exist_ok=True) # THIS FIXES THE CRASH
+            os.makedirs(UPLOAD_ROOT, exist_ok=True) # THIS FIXES THE CRASH
             
             # Auto-Cleanup: Delete old profile image to save server space!
-            if user.profile_image and os.path.exists(user.profile_image):
+            if user.profile_image and os.path.exists(upload_path(user.profile_image)):
                 try:
-                    os.remove(user.profile_image)
+                    os.remove(upload_path(user.profile_image))
                 except Exception:
                     pass # Ignore if file doesn't exist or is locked
                     
             filename = secure_filename(f"user_{user_id}_{file.filename}")
-            filepath = os.path.join(UPLOAD_FOLDER, filename)
-            file.save(filepath)
-            user.profile_image = filepath
+            file.save(os.path.join(UPLOAD_ROOT, filename))
+            # Stored as uploads/<name>: the URL path the web and Android apps request it on.
+            user.profile_image = os.path.join(UPLOAD_FOLDER, filename)
 
     db.session.commit()
 

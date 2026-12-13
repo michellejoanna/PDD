@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "vitasync-api": {
+      "root": "VitaSync_backend",
+      "framework": "flask"
+    },
+    "vitasync": {
+      "root": "vitasync_web/VitaSync",
+      "framework": "vite",
+      "buildCommand": "npx vite build",
+      "outputDirectory": "dist"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "vitasync-api" } },
+    { "source": "/(.*)", "destination": { "service": "vitasync" } }
+  ]
+}

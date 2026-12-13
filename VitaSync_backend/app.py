@@ -1,6 +1,7 @@
 import os
 from flask import Flask, jsonify, send_from_directory
 from models import db
+from storage import UPLOAD_ROOT
 from routes.signup import signup_bp
 from routes.login import login_bp
 from routes.profile import profile_bp
@@ -12,6 +13,22 @@ from routes.blueprint_data import blueprint_data_bp # NEW IMPORT
 from routes.health_tracking import health_tracking_bp
 
 app = Flask(__name__)
+
+
+class StripApiPrefix:
+    """On Vercel the API is public under /api/...; the routes here have no prefix."""
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        path = environ.get('PATH_INFO', '')
+        if path == '/api' or path.startswith('/api/'):
+            environ['PATH_INFO'] = path[4:] or '/'
+        return self.wsgi_app(environ, start_response)
+
+
+app.wsgi_app = StripApiPrefix(app.wsgi_app)
 
 database_url = os.getenv('DATABASE_URL', 'mysql+pymysql://root:@127.0.0.1:3307/vitasync')
 # Some hosts hand out postgres:// URLs; SQLAlchemy only accepts postgresql://.
@@ -47,7 +64,7 @@ def health_check():
 
 @app.route('/uploads/<filename>')
 def uploaded_file(filename):
-    return send_from_directory('uploads', filename)
+    return send_from_directory(os.path.join(app.root_path, UPLOAD_ROOT), filename)
 
 if __name__ == '__main__':
     app.run(
