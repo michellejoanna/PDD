@@ -9,10 +9,15 @@ npx appium --log appium.log --log-level warn &
 APPIUM_PID=$!
 cleanup() {
   kill "$APPIUM_PID" 2>/dev/null || true
-  # Shut the emulator down here, with a limit, instead of leaving it to the action's own (unbounded) shutdown.
+  # The emulator action waits until every process the emulator started has exited, including the
+  # netsimd Wi-Fi helper, which outlives "adb emu kill". Stop them all here, with a limit.
   timeout 20 adb emu kill >/dev/null 2>&1 || true
   sleep 5
-  pkill -9 -f qemu-system >/dev/null 2>&1 || true
+  echo "[CLEANUP] emulator processes before kill:"; pgrep -af '/emulator/|netsimd|qemu-system|crashpad' || true
+  pkill -9 -f '/emulator/' >/dev/null 2>&1 || true
+  pkill -9 -f 'netsimd|qemu-system|crashpad_handler' >/dev/null 2>&1 || true
+  sleep 2
+  echo "[CLEANUP] emulator processes left:"; pgrep -af '/emulator/|netsimd|qemu-system|crashpad' || echo none
 }
 trap cleanup EXIT
 
