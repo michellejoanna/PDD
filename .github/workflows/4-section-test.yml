@@ -124,6 +124,7 @@ jobs:
             appium-tests/reports/*.xlsx
             appium-tests/appium.log
             appium-tests/screenshots/*.png
+            appium-tests/screenshots/*.xml
           retention-days: 30
 
   load:

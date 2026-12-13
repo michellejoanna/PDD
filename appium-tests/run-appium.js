@@ -1,5 +1,5 @@
 // Appium Android E2E: cold launch reaches the login screen, run REPEAT times.
-import { appendFile } from 'node:fs/promises';
+import { appendFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { mkdir } from 'node:fs/promises';
@@ -14,6 +14,9 @@ const screenshotsDir = join(here, 'screenshots');
 // Stop before the GitHub job limit so the Excel report is always written.
 const MAX_MINUTES = Number(process.env.MAX_MINUTES || 120);
 const deadline = Date.now() + MAX_MINUTES * 60000;
+// Stop early when the emulator is clearly broken, instead of failing for hours.
+const MAX_CONSECUTIVE_FAILURES = Number(process.env.MAX_CONSECUTIVE_FAILURES || 10);
+let consecutiveFailures = 0;
 let stopReason = '';
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => { stopReason = `Stopped by ${signal} (job cancelled)`; console.error(`[STOP] ${signal}: finishing and writing the report`); });
@@ -39,6 +42,16 @@ const testCase = {
 };
 
 const byText = (text) => `android=new UiSelector().text("${text}")`;
+
+// On slow CI emulators Android sometimes shows "<app> isn't responding" for its own launcher.
+// That dialog covers VitaSync; tap "Wait" so the check sees the real screen. Returns the dialog title.
+async function dismissSystemDialog(driver) {
+  const wait = await driver.$('id=android:id/aerr_wait');
+  if (!(await wait.isExisting().catch(() => false))) return '';
+  const title = await driver.$('id=android:id/alertTitle').getText().catch(() => 'System dialog');
+  await wait.click().catch(() => {});
+  return title;
+}
 
 await mkdir(screenshotsDir, { recursive: true });
 const results = [];
@@ -78,17 +91,40 @@ try {
     if (stopReason) break;
     const start = performance.now();
     try {
+      const dismissed = [];
+      const before = await dismissSystemDialog(driver);
+      if (before) dismissed.push(before);
       await withTimeout(driver.terminateApp(APP_PACKAGE), 60000, 'terminateApp');
       await withTimeout(driver.activateApp(APP_PACKAGE), 60000, 'activateApp');
-      await driver.$(byText('Welcome Back')).waitForDisplayed({ timeout: 20000 });
+      const welcome = await driver.$(byText('Welcome Back'));
+      if (!(await welcome.waitForDisplayed({ timeout: 20000 }).catch(() => false))) {
+        // One retry, only when a system dialog was covering the app.
+        const during = await dismissSystemDialog(driver);
+        if (!during) throw new Error('"Welcome Back" was not displayed within 20s');
+        dismissed.push(during);
+        await welcome.waitForDisplayed({ timeout: 10000 });
+      }
       const email = await driver.$(byText('Email')).isDisplayed();
       const login = await driver.$(byText('Login')).isDisplayed();
       if (!email || !login) throw new Error(`Email visible: ${email}, Login visible: ${login}`);
-      results.push({ iteration, status: 'PASS', durationMs: Math.round(performance.now() - start), actual: 'Login screen shown with Email field and Login button.', error: '' });
+      const note = dismissed.length ? ` Dismissed Android dialog: ${dismissed.join('; ')}.` : '';
+      consecutiveFailures = 0;
+      results.push({ iteration, status: 'PASS', durationMs: Math.round(performance.now() - start), actual: `Login screen shown with Email field and Login button.${note}`, error: '' });
     } catch (error) {
       const shot = join(screenshotsDir, `app001-r${iteration}.png`);
+      const durationMs = Math.round(performance.now() - start);
       await withTimeout(driver.saveScreenshot(shot), 15000, 'Screenshot').catch(() => {});
-      results.push({ iteration, status: 'FAIL', durationMs: Math.round(performance.now() - start), actual: 'Login screen not reached.', error: error.message });
+      // Record what was on screen instead, so the report says why the login screen was missing.
+      const onScreen = await withTimeout(driver.getCurrentActivity(), 10000, 'Current activity')
+        .then((activity) => `on screen: ${activity}`).catch(() => 'on screen: unknown');
+      if (consecutiveFailures < 3) {
+        await withTimeout(driver.getPageSource(), 15000, 'Page source')
+          .then((xml) => writeFile(join(screenshotsDir, `app001-r${iteration}.xml`), xml)).catch(() => {});
+      }
+      results.push({ iteration, status: 'FAIL', durationMs, actual: `Login screen not reached (${onScreen}).`, error: error.message });
+      console.error(`[FAIL] APP001 run ${iteration}: ${error.message.split('\n')[0]} | ${onScreen}`);
+      consecutiveFailures++;
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) stopReason = `Stopped after ${consecutiveFailures} failures in a row`;
     }
     if (iteration % 25 === 0) {
       const passed = results.filter((r) => r.status === 'PASS').length;
