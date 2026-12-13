@@ -15,6 +15,11 @@ on:
 permissions:
   contents: read
 
+# A new push cancels the older run still in progress on the same branch.
+concurrency:
+  group: 4-section-test-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   REPEAT: ${{ github.event.inputs.repeat || '400' }}
 
@@ -97,15 +102,18 @@ jobs:
           npx appium driver install uiautomator2@4.2.9
       - name: Run APP001 on emulator
         uses: reactivecircus/android-emulator-runner@v2
+        # Leaves time for the report upload below even if the emulator hangs on shutdown.
+        timeout-minutes: 130
         env:
-          MAX_MINUTES: '120'
+          MAX_MINUTES: '100'
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -camera-front none -memory 4096
+          emulator-boot-timeout: 600
           script: bash appium-tests/ci-run.sh
       - name: Upload Appium Excel report
         if: always()

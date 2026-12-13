@@ -41,27 +41,39 @@ const testCase = {
 const byText = (text) => `android=new UiSelector().text("${text}")`;
 
 await mkdir(screenshotsDir, { recursive: true });
-const driver = await remote({
-  hostname: process.env.APPIUM_HOST || '127.0.0.1',
-  port: Number(process.env.APPIUM_PORT || 4723),
-  logLevel: 'error',
-  capabilities: {
-    platformName: 'Android',
-    'appium:automationName': 'UiAutomator2',
-    'appium:app': APK,
-    'appium:appPackage': APP_PACKAGE,
-    'appium:autoGrantPermissions': true,
-    'appium:newCommandTimeout': 300,
-    'appium:uiautomator2ServerInstallTimeout': 120000,
-    'appium:adbExecTimeout': 120000,
-  },
-});
-
 const results = [];
 const startedAt = new Date();
 const t0 = performance.now();
+let driver = null;
 try {
-  for (let iteration = 1; iteration <= REPEAT; iteration++) {
+  // Installing the 160 MB APK and the UiAutomator2 server can be slow on CI, but never unbounded.
+  driver = await withTimeout(remote({
+    hostname: process.env.APPIUM_HOST || '127.0.0.1',
+    port: Number(process.env.APPIUM_PORT || 4723),
+    logLevel: 'error',
+    connectionRetryTimeout: 90000,
+    connectionRetryCount: 1,
+    capabilities: {
+      platformName: 'Android',
+      'appium:automationName': 'UiAutomator2',
+      'appium:app': APK,
+      'appium:appPackage': APP_PACKAGE,
+      'appium:autoGrantPermissions': true,
+      'appium:newCommandTimeout': 300,
+      'appium:uiautomator2ServerInstallTimeout': 120000,
+      'appium:uiautomator2ServerLaunchTimeout': 120000,
+      'appium:adbExecTimeout': 120000,
+      'appium:androidInstallTimeout': 300000,
+    },
+  }), 8 * 60000, 'Starting the Appium session');
+} catch (error) {
+  stopReason = `Appium session could not start: ${error.message}`;
+  console.error(`[SESSION FAIL] ${error.stack || error}`);
+  results.push({ iteration: 1, status: 'FAIL', durationMs: Math.round(performance.now() - t0), actual: 'Appium session did not start, so the app was not launched.', error: error.message });
+}
+
+try {
+  for (let iteration = 1; driver && iteration <= REPEAT; iteration++) {
     if (!stopReason && Date.now() > deadline) stopReason = `Time budget of ${MAX_MINUTES} minutes used up`;
     if (stopReason) break;
     const start = performance.now();
@@ -84,7 +96,7 @@ try {
     }
   }
 } finally {
-  await withTimeout(driver.deleteSession(), 30000, 'deleteSession').catch(() => {});
+  if (driver) await withTimeout(driver.deleteSession(), 30000, 'deleteSession').catch(() => {});
 }
 
 const file = join(here, 'reports', 'appium-e2e-report.xlsx');
@@ -106,3 +118,5 @@ console.log(`[REPORT] ${file}`);
 if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### ${testCase.id} ${testCase.scenario}\n${passed}/${results.length} passed, ${failed} failed, avg ${stats.avg} ms, max ${stats.max} ms\n`);
 if (stopReason) console.error(`[STOPPED] ${stopReason} after ${results.length}/${REPEAT} repetitions`);
 if (failed || stopReason) process.exitCode = 1;
+// Open WebDriver sockets must not keep the CI step alive once the report is written.
+process.exit();
