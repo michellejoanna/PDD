@@ -100,21 +100,20 @@ jobs:
         run: |
           npm ci
           npx appium driver install uiautomator2@4.2.9
+      # The emulator is managed by our own script, not a third-party action, so its
+      # shutdown cannot hang the job. Every step has its own time limit.
+      - name: Start Android emulator
+        timeout-minutes: 20
+        run: bash appium-tests/ci-emulator.sh start
       - name: Run APP001 on emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        # Leaves time for the report upload below even if the emulator hangs on shutdown.
-        timeout-minutes: 130
+        timeout-minutes: 120
         env:
           MAX_MINUTES: '100'
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -camera-front none -memory 4096
-          emulator-boot-timeout: 600
-          script: bash appium-tests/ci-run.sh
+        run: bash appium-tests/ci-run.sh
+      - name: Stop Android emulator
+        if: always()
+        timeout-minutes: 2
+        run: bash appium-tests/ci-emulator.sh stop
       - name: Upload Appium Excel report
         if: always()
         uses: actions/upload-artifact@v4
@@ -123,6 +122,7 @@ jobs:
           path: |
             appium-tests/reports/*.xlsx
             appium-tests/appium.log
+            appium-tests/emulator.log
             appium-tests/screenshots/*.png
             appium-tests/screenshots/*.xml
           retention-days: 30
