@@ -9,14 +9,20 @@ cd "$(dirname "$0")"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 IMAGE="system-images;android-34;google_apis;x86_64"
 export PATH="$SDK/platform-tools:$SDK/emulator:$SDK/cmdline-tools/latest/bin:$PATH"
+# avdmanager and the emulator must look in the same folder for the virtual device.
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
 
 start() {
   set -e
   echo "[EMULATOR] installing $IMAGE"
   yes | sdkmanager --licenses >/dev/null 2>&1 || true
   timeout 600 sdkmanager --install "$IMAGE" emulator platform-tools >/dev/null
-  echo no | avdmanager create avd --force -n ci -k "$IMAGE" -d pixel_6 >/dev/null
+  mkdir -p "$ANDROID_AVD_HOME"
+  echo no | avdmanager create avd --force -n ci -k "$IMAGE" --abi google_apis/x86_64 -d pixel_6
   set +e
+  echo "[EMULATOR] devices the emulator can see: $(emulator -list-avds | tr '\n' ' ')"
+  emulator -list-avds | grep -qx ci || { echo "[EMULATOR] AVD 'ci' was not created in $ANDROID_AVD_HOME"; ls -la "$ANDROID_AVD_HOME" "$HOME/.android" 2>&1; exit 1; }
 
   echo "[EMULATOR] booting"
   setsid nohup emulator -avd ci -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \
@@ -24,7 +30,12 @@ start() {
     >emulator.log 2>&1 </dev/null &
   echo $! >emulator.pid
 
-  timeout 180 adb wait-for-device || { echo "[EMULATOR] not visible to adb after 3 min"; tail -40 emulator.log; exit 1; }
+  # Fail right away if the emulator exits, instead of waiting out the full limit.
+  for _ in $(seq 36); do
+    kill -0 "$(cat emulator.pid)" 2>/dev/null || { echo "[EMULATOR] exited during start"; tail -40 emulator.log; exit 1; }
+    timeout 5 adb wait-for-device >/dev/null 2>&1 && break
+  done
+  timeout 5 adb wait-for-device || { echo "[EMULATOR] not visible to adb after 3 min"; tail -40 emulator.log; exit 1; }
   if ! timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 5; done'; then
     echo "[EMULATOR] did not finish booting within 10 min"; tail -40 emulator.log; exit 1
   fi
