@@ -90,11 +90,37 @@ async function findFreePort() {
 }
 
 function spawnLogged(command, args, options) {
-  const child = spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
+  // Own process group, so stopping it also stops grandchildren like Vite under npm.
+  const child = spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
   let output = '';
   child.stdout.on('data', (chunk) => { output += chunk.toString(); });
   child.stderr.on('data', (chunk) => { output += chunk.toString(); });
   return { child, output: () => output };
+}
+
+function signalGroup(child, signal) {
+  try {
+    if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, signal);
+    else child.kill(signal);
+  } catch {
+    // Already gone.
+  }
+}
+
+async function stopProcess(child) {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    signalGroup(child, 'SIGKILL');
+    return;
+  }
+  const exited = once(child, 'exit').catch(() => {});
+  signalGroup(child, 'SIGTERM');
+  const timer = (ms) => new Promise((resolveDelay) => setTimeout(resolveDelay, ms).unref());
+  if (await Promise.race([exited.then(() => true), timer(5000).then(() => false)])) {
+    signalGroup(child, 'SIGKILL');
+    return;
+  }
+  signalGroup(child, 'SIGKILL');
+  await Promise.race([exited, timer(3000)]);
 }
 
 async function waitForService(url, processHandle, label) {
@@ -323,9 +349,11 @@ async function main() {
       await withTimeout(context.driver.quit(), 15000, 'Chrome quit').catch((error) => context.cleanupErrors.push(`Chrome cleanup: ${error.message}`));
     }
     for (const userId of context.cleanupUserIds) await deleteApiUser(context, userId);
-    backend.child.kill('SIGTERM');
-    frontend.child.kill('SIGTERM');
-    await Promise.all([backend.child, frontend.child].map((child) => once(child, 'exit').catch(() => {})));
+    await Promise.all([stopProcess(backend.child), stopProcess(frontend.child)]);
+    for (const child of [backend.child, frontend.child]) {
+      child.stdout.destroy();
+      child.stderr.destroy();
+    }
 
     const logLines = [
       'VitaSync Selenium E2E execution',
@@ -360,4 +388,7 @@ async function main() {
 main().catch((error) => {
   console.error(error.stack || error);
   process.exitCode = 1;
+}).finally(() => {
+  // Do not let a leftover handle keep the CI job open after the report is written.
+  process.exit();
 });
