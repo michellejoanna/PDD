@@ -13,15 +13,21 @@ from routes.health_tracking import health_tracking_bp
 
 app = Flask(__name__)
 
-app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv(
-    'DATABASE_URL', 'mysql+pymysql://root:@127.0.0.1:3307/vitasync'
-)
+database_url = os.getenv('DATABASE_URL', 'mysql+pymysql://root:@127.0.0.1:3307/vitasync')
+# Some hosts hand out postgres:// URLs; SQLAlchemy only accepts postgresql://.
+if database_url.startswith('postgres://'):
+    database_url = database_url.replace('postgres://', 'postgresql://', 1)
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+# Hosted databases drop idle connections; check each one before use.
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {'pool_pre_ping': True}
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
 
 with app.app_context():
     db.create_all()
+    # gunicorn --preload creates tables once, then forks workers; each opens its own connections.
+    db.engine.dispose()
 
 # Register the separated route files
 app.register_blueprint(signup_bp)
