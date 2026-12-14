@@ -84,13 +84,13 @@ export const Header = ({ userName, activeTab, onTabChange }: HeaderProps) => {
     setChatInput('');
     setChatLoading(true);
     try {
-      const res = await fetch('/api/ai_chat', {
+      const res = await fetch('/api/ask_ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: msg, user_id: localStorage.getItem('current_user_id') }),
       });
       const data = await res.json();
-      setChatMessages(prev => [...prev, { role: 'ai', content: data.response || data.message || 'I am here to help!' }]);
+      setChatMessages(prev => [...prev, { role: 'ai', content: data.reply || data.message || 'I am here to help!' }]);
     } catch {
       setChatMessages(prev => [...prev, { role: 'ai', content: "I'm having trouble connecting right now. Please try again shortly!" }]);
     } finally {
@@ -232,13 +232,15 @@ export const Header = ({ userName, activeTab, onTabChange }: HeaderProps) => {
                     </div>
                   )}
                   <div
-                    className={`max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed font-medium ${
+                    className={`max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed font-medium whitespace-pre-line ${
                       msg.role === 'user'
                         ? 'bg-brand-orange text-white rounded-br-sm'
                         : 'bg-white text-slate-700 border border-slate-100 shadow-sm rounded-bl-sm'
                     }`}
                   >
-                    {msg.content}
+                    {msg.role === 'ai'
+                      ? msg.content.split(/\*\*(.+?)\*\*/g).map((part, j) => (j % 2 ? <strong key={j} className="font-semibold text-slate-900">{part}</strong> : part))
+                      : msg.content}
                   </div>
                 </div>
               ))}
