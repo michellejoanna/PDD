@@ -2,6 +2,7 @@ import os
 from flask import Flask, jsonify, send_from_directory
 from models import db
 from storage import UPLOAD_ROOT
+import security
 from routes.signup import signup_bp
 from routes.login import login_bp
 from routes.profile import profile_bp
@@ -29,6 +30,7 @@ class StripApiPrefix:
 
 
 app.wsgi_app = StripApiPrefix(app.wsgi_app)
+security.init_app(app)
 
 database_url = os.getenv('DATABASE_URL', 'mysql+pymysql://root:@127.0.0.1:3307/vitasync')
 # Some hosts hand out postgres:// URLs; SQLAlchemy only accepts postgresql://.

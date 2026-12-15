@@ -7,10 +7,6 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      repeat:
-        description: Number of test runs per section
-        default: '400'
 
 permissions:
   contents: read
@@ -19,9 +15,6 @@ permissions:
 concurrency:
   group: 4-section-test-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  REPEAT: ${{ github.event.inputs.repeat || '400' }}
 
 jobs:
   selenium:
@@ -54,12 +47,12 @@ jobs:
           echo "$(dirname "${{ steps.chrome.outputs.chromedriver-path }}")" >> "$GITHUB_PATH"
       - working-directory: vitasync_web/VitaSync
         run: npm ci
-      - name: Run AUTH001 repeatedly
+      - name: Run 300 web scenarios
         working-directory: vitasync_web/VitaSync
         env:
           PYTHON: python
           CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
-        run: node selenium-tests/run-all.js --case-id AUTH001 --repeat "$REPEAT" --max-minutes 45
+        run: node selenium-tests/run-all.js --max-minutes 45
       - name: Upload Selenium Excel report
         if: always()
         uses: actions/upload-artifact@v4
@@ -105,7 +98,7 @@ jobs:
       - name: Start Android emulator
         timeout-minutes: 20
         run: bash appium-tests/ci-emulator.sh start
-      - name: Run APP001 on emulator
+      - name: Run 300 Android scenarios on emulator
         timeout-minutes: 120
         env:
           MAX_MINUTES: '100'
@@ -130,7 +123,7 @@ jobs:
   load:
     name: 3. Baseline Load Test (100 users)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -154,7 +147,7 @@ jobs:
           nohup python app.py > "$RUNNER_TEMP/backend.log" 2>&1 &
           for i in $(seq 60); do curl -sf http://127.0.0.1:5000/health && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/backend.log"; exit 1
-      - name: Run LOAD001
+      - name: Run 300 load scenarios
         working-directory: load-tests
         env:
           VITASYNC_API_BASE_URL: http://127.0.0.1:5000
@@ -197,7 +190,7 @@ jobs:
           nohup python app.py > "$RUNNER_TEMP/backend.log" 2>&1 &
           for i in $(seq 60); do curl -sf http://127.0.0.1:5000/health && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/backend.log"; exit 1
-      - name: Run SEC001
+      - name: Run 300 security scenarios
         working-directory: security-tests
         env:
           VITASYNC_API_BASE_URL: http://127.0.0.1:5000

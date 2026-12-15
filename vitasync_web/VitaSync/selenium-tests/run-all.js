@@ -15,6 +15,7 @@ import { authenticationSuite } from './tests/authentication/authentication.test.
 import { dashboardSuite } from './tests/dashboard/dashboard.test.js';
 import { foodNutritionSuite } from './tests/food-nutrition/food-nutrition.test.js';
 import { integrationE2ESuite } from './tests/integration-e2e/integration-e2e.test.js';
+import { scenarioMatrixSuite } from './tests/scenario-matrix/scenario-matrix.test.js';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const projectDir = dirname(scriptDir);
@@ -22,13 +23,14 @@ const backendDir = resolve(projectDir, '../../VitaSync_backend');
 const reportsDir = join(scriptDir, 'reports');
 const screenshotsDir = join(scriptDir, 'screenshots');
 const logsDir = join(scriptDir, 'logs');
-const suites = [authenticationSuite, dashboardSuite, foodNutritionSuite, activityHealthSuite, integrationE2ESuite];
+const suites = [authenticationSuite, dashboardSuite, foodNutritionSuite, activityHealthSuite, integrationE2ESuite, scenarioMatrixSuite];
 const suiteAliases = {
   authentication: 'Authentication',
   dashboard: 'Dashboard and Navigation',
   'food-nutrition': 'Food and Nutrition',
   'activity-health': 'Activity and Health',
   'integration-e2e': 'Integration and E2E',
+  'scenario-matrix': 'Scenario Matrix',
 };
 
 function requestedSuite() {
