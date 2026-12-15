@@ -74,17 +74,30 @@ async function setFields(ctx, values) {
   }
   for (const name of Object.keys(ctx.filled)) {
     if (!(name in values)) {
-      await driver.$(field(FIELDS[name])).clearValue();
+      await typeExactly(driver, name, '');
       delete ctx.filled[name];
     }
   }
   for (const [name, value] of Object.entries(values)) {
     if (ctx.filled[name] === value) continue;
-    const input = await driver.$(field(FIELDS[name]));
-    await input.clearValue();
-    if (value) await input.setValue(value);
+    await typeExactly(driver, name, value);
     ctx.filled[name] = value;
   }
+}
+
+// Replaces the field's text in one step and reads it back: a plain clear-then-type sometimes left the
+// old text in place on CI, so "a@gmail.com" + "b@mail.com" became one value.
+async function typeExactly(driver, name, value) {
+  const isPassword = name === 'password' || name === 'confirm';
+  const expected = isPassword ? '•'.repeat(value.length) : value;
+  let seen = '';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const input = await driver.$(field(FIELDS[name]));
+    await driver.execute('mobile: replaceElementValue', { elementId: input.elementId, text: value });
+    seen = await input.getText();
+    if (seen === expected) return;
+  }
+  throw new Error(`${name} field holds ${JSON.stringify(seen)} instead of ${JSON.stringify(expected)}`);
 }
 
 async function expectMessage(ctx, message, present) {
@@ -92,8 +105,9 @@ async function expectMessage(ctx, message, present) {
     if (!(await shown(ctx.driver, byText(message)))) throw new Error(`Expected "${message}" but it was not shown`);
     return `Shown: "${message}"`;
   }
-  await ctx.driver.pause(400); // give Compose a frame to redraw before checking that nothing appeared
-  if (await ctx.driver.$(byText(message)).isDisplayed().catch(() => false)) throw new Error(`"${message}" was shown for a valid value`);
+  // The field text is already verified, so the message must go within a moment of the redraw.
+  const gone = await ctx.driver.$(byText(message)).waitForDisplayed({ timeout: 3000, reverse: true }).then(() => true, () => false);
+  if (!gone) throw new Error(`"${message}" was shown for a valid value`);
   return 'No error shown';
 }
 

@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: vitasync_web/VitaSync/package-lock.json
       - uses: actions/setup-python@v5
@@ -85,7 +85,7 @@ jobs:
         run: bash ./gradlew assembleDebug --no-daemon
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: appium-tests/package-lock.json
       - name: Install Appium and UiAutomator2 driver
@@ -134,7 +134,7 @@ jobs:
       - run: python -m pip install -r VitaSync_backend/requirements.txt
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: load-tests/package-lock.json
       - name: Start Flask backend
@@ -177,7 +177,7 @@ jobs:
       - run: python -m pip install -r VitaSync_backend/requirements.txt
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: security-tests/package-lock.json
       - name: Start Flask backend
