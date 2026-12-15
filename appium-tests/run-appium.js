@@ -239,7 +239,9 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 let results = [];
 try {
   // Installing the APK and the UiAutomator2 server can be slow on CI, but never unbounded.
-  ctx.driver = await withTimeout(remote({
+  // The first session after installing can fail while Appium's helper app is still settling
+  // (e.g. "ime enable io.appium.settings/.EmptyIME" exits non-zero); a second try succeeds.
+  const startSession = () => withTimeout(remote({
     hostname: process.env.APPIUM_HOST || '127.0.0.1',
     port: Number(process.env.APPIUM_PORT || 4723),
     logLevel: 'error',
@@ -259,6 +261,11 @@ try {
       'appium:androidInstallTimeout': 300000,
     },
   }), 8 * 60000, 'Starting the Appium session');
+  ctx.driver = await startSession().catch(async (error) => {
+    console.error(`[SESSION RETRY] first attempt failed: ${error.message.split('\n')[0].slice(0, 300)}`);
+    await new Promise((r) => setTimeout(r, 15000));
+    return startSession();
+  });
   const tracked = scenarios.map((s) => ({ ...s, run: async (c) => { const r = await s.run(c); c.failuresInRow = 0; return r; } }));
   ({ results } = await runScenarios(tracked, ctx, {
     timeoutMs: 120000,
