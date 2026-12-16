@@ -23,12 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://pdd-lovat.vercel.app
+      url: https://michellejoanna.github.io/PDD/
     steps:
       - run: |
           echo "## VitaSync web app" >> "$GITHUB_STEP_SUMMARY"
-          echo "Live: https://pdd-lovat.vercel.app" >> "$GITHUB_STEP_SUMMARY"
-          curl -s -o /dev/null -w "Status: HTTP %{http_code}\n" https://pdd-lovat.vercel.app | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Live: https://michellejoanna.github.io/PDD/" >> "$GITHUB_STEP_SUMMARY"
+          curl -s -o /dev/null -w "Status: HTTP %{http_code}\n" https://michellejoanna.github.io/PDD/ | tee -a "$GITHUB_STEP_SUMMARY"
 
   selenium:
     name: 1. Selenium Web E2E
