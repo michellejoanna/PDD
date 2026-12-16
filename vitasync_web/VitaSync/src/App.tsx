@@ -87,7 +87,7 @@ const Dashboard = ({
       try {
         // Fetch Home Data and Profile in parallel
         const [homeRes, profileRes] = await Promise.all([
-          fetch(`/api/get_home_data?user_id=${userId}&dev_offset=0`),
+          fetch(`/api/get_home_data?user_id=${userId}&dev_offset=0&date=${new Date().toLocaleDateString('en-CA')}`),
           fetch(`/api/get_profile?user_id=${userId}`)
         ]);
 

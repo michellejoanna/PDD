@@ -23,6 +23,12 @@ def get_home_data():
 
     # FIX: Apply Time Machine logic to Home Page
     today = datetime.utcnow().date() + timedelta(days=dev_offset)
+    # The device's own date wins: logs are saved under the user's local date, and UTC can be a day behind
+    # (e.g. India before 05:30), which made today's steps show as 0.
+    try:
+        today = datetime.strptime(request.args['date'], '%Y-%m-%d').date() + timedelta(days=dev_offset)
+    except (KeyError, ValueError):
+        pass
     yesterday = today - timedelta(days=1)
 
     # Fetch Logs

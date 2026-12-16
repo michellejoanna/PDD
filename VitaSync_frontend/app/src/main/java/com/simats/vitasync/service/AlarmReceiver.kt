@@ -39,7 +39,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (!prefs.getBoolean("NOTIF_STEPS", true)) return
 
                 // If they already hit 5000+ steps by 6PM, don't nag them to walk!
-                val currentSteps = prefs.getInt("SAVED_STEPS_$todayKey", 0)
+                val currentSteps = prefs.getInt("SAVED_STEPS_${prefs.getInt("USER_ID", -1)}_$todayKey", 0)
                 if (currentSteps >= 5000) return
             }
             "CHECKIN" -> {

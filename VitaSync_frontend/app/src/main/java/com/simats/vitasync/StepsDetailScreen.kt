@@ -41,7 +41,7 @@ fun StepsDetailScreen(navController: NavController) {
 
     // Read live steps from today (since Hardware sensor updates locally)
     val todayKey = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
-    val todayLiveSteps = sharedPreferences.getInt("SAVED_STEPS_$todayKey", 0)
+    val todayLiveSteps = sharedPreferences.getInt("SAVED_STEPS_${sharedPreferences.getInt("USER_ID", -1)}_$todayKey", 0)
 
     val targetSteps = 10000f
     val progress = (todayLiveSteps / targetSteps).coerceIn(0f, 1f)

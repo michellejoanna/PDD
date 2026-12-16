@@ -114,7 +114,7 @@ fun HomeDashboardScreen(navController: NavController) {
     calForKeys.add(java.util.Calendar.DAY_OF_YEAR, devOffset)
     val todayKey = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(calForKeys.time)
 
-    var currentSteps by remember { mutableStateOf(sharedPreferences.getInt("SAVED_STEPS_$todayKey", 0)) }
+    var currentSteps by remember { mutableStateOf(sharedPreferences.getInt("SAVED_STEPS_${userId}_$todayKey", 0)) }
 
     val sensorManager = remember { context.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
     val stepSensor = remember { sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) }
@@ -134,15 +134,18 @@ fun HomeDashboardScreen(navController: NavController) {
             override fun onSensorChanged(event: SensorEvent?) {
                 event?.let {
                     val hardwareSteps = it.values[0]
-                    var baseline = sharedPreferences.getFloat("BASELINE_STEPS_$todayKey", -1f)
-                    if (baseline == -1f) {
-                        baseline = hardwareSteps
-                        sharedPreferences.edit().putFloat("BASELINE_STEPS_$todayKey", baseline).apply()
+                    // Steps are stored per account, so two people on one phone never share a count.
+                    val baselineKey = "BASELINE_STEPS_${userId}_$todayKey"
+                    var baseline = sharedPreferences.getFloat(baselineKey, -1f)
+                    // TYPE_STEP_COUNTER restarts at 0 after a reboot: rebase so today's count keeps growing.
+                    if (baseline == -1f || hardwareSteps < baseline) {
+                        baseline = hardwareSteps - currentSteps
+                        sharedPreferences.edit().putFloat(baselineKey, baseline).apply()
                     }
                     val todaySteps = (hardwareSteps - baseline).toInt()
                     if (todaySteps > currentSteps) {
                         currentSteps = todaySteps
-                        sharedPreferences.edit().putInt("SAVED_STEPS_$todayKey", currentSteps).apply()
+                        sharedPreferences.edit().putInt("SAVED_STEPS_${userId}_$todayKey", currentSteps).apply()
                     }
                 }
             }

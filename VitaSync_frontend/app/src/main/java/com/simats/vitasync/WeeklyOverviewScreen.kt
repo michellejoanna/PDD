@@ -44,7 +44,7 @@ fun WeeklyOverviewScreen(navController: NavController) {
     val workoutBurn = workoutMins * 8 // 8 kcal per min of pure active workout
 
     // Steps Data
-    val currentSteps = sharedPrefs.getInt("SAVED_STEPS_$todayKey", 0)
+    val currentSteps = sharedPrefs.getInt("SAVED_STEPS_${sharedPrefs.getInt("USER_ID", -1)}_$todayKey", 0)
     val stepsBurn = (currentSteps * 0.04).toInt()
 
     val totalBurned = workoutBurn + stepsBurn
