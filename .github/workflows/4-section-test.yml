@@ -17,6 +17,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Shows the live web app link on every run page and in the repo's Deployments list.
+  web-app:
+    name: Live web app
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://pdd-lovat.vercel.app
+    steps:
+      - run: |
+          echo "## VitaSync web app" >> "$GITHUB_STEP_SUMMARY"
+          echo "Live: https://pdd-lovat.vercel.app" >> "$GITHUB_STEP_SUMMARY"
+          curl -s -o /dev/null -w "Status: HTTP %{http_code}\n" https://pdd-lovat.vercel.app | tee -a "$GITHUB_STEP_SUMMARY"
+
   selenium:
     name: 1. Selenium Web E2E
     runs-on: ubuntu-latest

@@ -32,7 +32,11 @@ class StripApiPrefix:
 app.wsgi_app = StripApiPrefix(app.wsgi_app)
 security.init_app(app)
 
-database_url = os.getenv('DATABASE_URL', 'mysql+pymysql://root:@127.0.0.1:3307/vitasync')
+# Vercel has no local MySQL and only /tmp is writable. Without DATABASE_URL the app falls back to
+# SQLite there so it starts; shortcut: data resets on each cold start, set DATABASE_URL (Neon) to keep it.
+database_url = os.getenv('DATABASE_URL') or (
+    'sqlite:////tmp/vitasync.sqlite' if os.getenv('VERCEL') else 'mysql+pymysql://root:@127.0.0.1:3307/vitasync'
+)
 # Some hosts hand out postgres:// URLs; SQLAlchemy only accepts postgresql://.
 if database_url.startswith('postgres://'):
     database_url = database_url.replace('postgres://', 'postgresql://', 1)
