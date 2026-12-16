@@ -147,7 +147,7 @@ export const NutritionPage = ({ onGoToProfile }: NutritionPageProps) => {
         setShowFeasibilityModal(false);
         setShowConfirmModal(true);
       } else {
-        alert(result.message || "Goal might not be feasible with current metrics. Try a different target.");
+        alert(result.feedback || result.message || "Goal might not be feasible with current metrics. Try a different target.");
       }
     } catch (err) {
       console.error(err);

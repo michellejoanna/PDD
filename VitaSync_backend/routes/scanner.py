@@ -41,6 +41,8 @@ def analyze_food():
     try:
         print(f"--- STARTING AI SCAN FOR USER {user_id} ---")
         # Initialize Gemini 2.5 Flash Vision
+        if not GEMINI_API_KEY:
+            return jsonify({"status": "error", "message": "The food scanner is not set up on this server yet (missing Gemini API key). Add the meal in Food Log instead."}), 503
         client = genai.Client(api_key=GEMINI_API_KEY)
         
         # Upload to Gemini

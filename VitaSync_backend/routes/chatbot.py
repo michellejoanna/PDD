@@ -25,7 +25,7 @@ def ask_ai():
         return jsonify({'status': 'error', 'message': 'Message is empty.'}), 400
     # Gemini is optional during automated testing
     if client is None:
-        return jsonify({'status': 'error','message': 'AI chatbot is currently unavailable.'}), 503
+        return jsonify({'status': 'error','message': 'The AI coach is not set up on this server yet (missing Gemini API key).'}), 503
 
     user = User.query.get(user_id) if user_id else None
     

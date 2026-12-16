@@ -147,6 +147,8 @@ def check_feasibility():
             fallback_feedback = "[Demo Data] Today limit finished try tomorrow. We have loaded a baseline blueprint."
         elif "503" in error_msg or "unavailable" in error_msg or "high demand" in error_msg:
             fallback_feedback = "[Demo Data] Heavy traffic occurs try again later. We have loaded a baseline blueprint."
+        elif not GEMINI_API_KEY or "api key" in error_msg or "api_key" in error_msg:
+            fallback_feedback = "Your goal is achievable. The AI coach is not set up on this server yet, so a standard baseline blueprint was loaded."
         else:
             return jsonify({"status": "error", "message": str(e)}), 500
 
@@ -244,7 +246,17 @@ def get_swap_options():
         
         return jsonify({"status": "success", "options": options}), 200
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+        error_msg = str(e).lower()
+        if not (not GEMINI_API_KEY or "api key" in error_msg or "429" in error_msg or "quota" in error_msg or "503" in error_msg or "unavailable" in error_msg):
+            return jsonify({"status": "error", "message": str(e)}), 500
+        # Without the AI, offer standard swaps at the requested calories so the feature still works.
+        standard = {
+            'breakfast': [("Vegetable Poha", "Flattened rice with peas, carrots and peanuts."), ("Moong Dal Chilla", "Savoury lentil pancakes with mint chutney."), ("Oats Upma", "Oats cooked with vegetables and mustard seeds.")],
+            'lunch': [("Dal, Rice and Salad", "Yellow dal with steamed rice and cucumber salad."), ("Paneer Wrap", "Whole-wheat wrap with grilled paneer and vegetables."), ("Rajma Bowl", "Kidney bean curry with brown rice.")],
+            'dinner': [("Vegetable Khichdi", "Rice and lentils cooked with vegetables."), ("Grilled Fish and Veggies", "Grilled fish with sauteed vegetables."), ("Chapati and Sabzi", "Two chapatis with seasonal vegetable curry.")],
+        }.get(str(meal_type).lower(), [("Fruit and Nuts", "A bowl of seasonal fruit with a handful of nuts."), ("Sprouts Salad", "Mixed sprouts with onion, tomato and lemon."), ("Greek Yogurt", "Plain yogurt with honey and seeds.")])
+        options = [{"meal_type": meal_type, "food": f, "description": d, "calories": target_cals, "time": "Same time as usual"} for f, d in standard]
+        return jsonify({"status": "success", "options": options}), 200
 
 @goal_bp.route('/update_nutrition', methods=['POST'])
 def update_nutrition():
@@ -368,6 +380,8 @@ def weekly_update():
             ai_response = f"[Demo Data] Today limit finished try tomorrow. Week {next_week} plan loaded!"
         elif "503" in error_msg or "unavailable" in error_msg or "high demand" in error_msg:
             ai_response = f"[Demo Data] Heavy traffic occurs try again later. Week {next_week} plan loaded!"
+        elif not GEMINI_API_KEY or "api key" in error_msg or "api_key" in error_msg:
+            ai_response = f"The AI coach is not set up on this server yet. A standard Week {next_week} plan was loaded."
         else:
             return jsonify({"status": "error", "message": str(e)}), 500
 
