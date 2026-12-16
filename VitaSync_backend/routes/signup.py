@@ -10,8 +10,7 @@ def signup():
     data = request.get_json()
     full_name = data.get('full_name', '').strip()
     email = data.get('email', '').strip().lower()
-    password = data.get('password', '')
-    
+    password = data.get('password', '').strip()  # same as the web app; passwords never contain spaces
     # Strict Backend Validations
     if not full_name or not email or not password:
          return jsonify({'status': 'error', 'message': 'All fields are required.'}), 400
@@ -83,9 +82,8 @@ def delete_account():
 def change_password():
     data = request.get_json()
     user_id = data.get('user_id')
-    current_password = data.get('current_password', '')
-    new_password = data.get('new_password', '')
-    
+    current_password = data.get('current_password', '').strip()  # same as the web app; passwords never contain spaces
+    new_password = data.get('new_password', '').strip()  # same as the web app; passwords never contain spaces
     if not user_id or not current_password or not new_password:
         return jsonify({'status': 'error', 'message': 'All fields are required.'}), 400
         

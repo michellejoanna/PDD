@@ -9,8 +9,7 @@ login_bp = Blueprint('login_bp', __name__)
 def login():
     data = request.get_json()
     email = data.get('email', '').strip().lower()
-    password = data.get('password', '')
-
+    password = data.get('password', '').strip()  # same as the web app; passwords never contain spaces
     if not email or not password:
         return jsonify({'status': 'error', 'message': 'Email and password are required.'}), 400
 
