@@ -9,7 +9,7 @@ signup_bp = Blueprint('signup_bp', __name__)
 def signup():
     data = request.get_json()
     full_name = data.get('full_name', '').strip()
-    email = data.get('email', '').strip()
+    email = data.get('email', '').strip().lower()
     password = data.get('password', '')
     
     # Strict Backend Validations
@@ -26,7 +26,7 @@ def signup():
          return jsonify({'status': 'error', 'message': 'Password does not meet strict requirements.'}), 400
 
     # Check if user email already exists
-    if User.query.filter_by(email=email).first():
+    if User.query.filter(db.func.lower(User.email) == email).first():
         return jsonify({'status': 'error', 'message': 'Email already exists! Please login.'}), 409
         
     # Secure Password Hashing (FIXED: Cleaned up indentation)

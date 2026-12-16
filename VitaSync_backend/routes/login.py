@@ -8,13 +8,13 @@ login_bp = Blueprint('login_bp', __name__)
 @login_bp.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
-    email = data.get('email', '').strip()
+    email = data.get('email', '').strip().lower()
     password = data.get('password', '')
 
     if not email or not password:
         return jsonify({'status': 'error', 'message': 'Email and password are required.'}), 400
 
-    user = User.query.filter_by(email=email).first()
+    user = User.query.filter(db.func.lower(User.email) == email).first()
     
     if user and check_password_hash(user.password_hash, password):
         # Returning full_name so Android can display it on the Home Page
