@@ -112,8 +112,9 @@ const Dashboard = ({
         setTimeout(() => setLoading(false), 700);
       }
     };
-    fetchData();
-  }, []);
+    // Reload on every return to Home, so new steps, meals and profile changes show without logging in again.
+    if (activeSidebarPage === 'Home' && activeHeaderTab === 'Dashboard') fetchData();
+  }, [activeSidebarPage, activeHeaderTab]);
 
   const handleHeaderTab = (tab: string) => {
     setActiveHeaderTab(tab);
