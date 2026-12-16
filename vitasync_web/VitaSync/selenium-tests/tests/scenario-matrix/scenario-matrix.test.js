@@ -215,7 +215,7 @@ const pages = [['Home', 'Health Analytics'], ['Nutrition', 'Profile Incomplete']
 // ---- Food Log entries ------------------------------------------------------------------------
 const foods = [
   ['Masala Dosa', 387, 'breakfast'], ['Idli Sambar', 270, 'breakfast'], ['Poha', 250, 'breakfast'], ['Upma', 240, 'breakfast'], ['Aloo Paratha', 330, 'breakfast'],
-  ['Pongal', 310, 'breakfast'], ['Banana Smoothie', 210, 'breakfast'], ['Boiled Eggs', 155, 'breakfast'], ['Paneer Butter Masala', 450, 'lunch'], ['Chicken Biryani', 620, 'lunch'],
+  ['Pongal', 310, 'breakfast'], ['Banana Smoothie', 210, 'breakfast'], ['2 Boiled Eggs', 156, 'breakfast'], ['Paneer Butter Masala', 450, 'lunch'], ['Chicken Biryani', 620, 'lunch'],
   ['Rajma Chawal', 480, 'lunch'], ['Curd Rice', 330, 'lunch'], ['Veg Pulao', 390, 'lunch'], ['Fish Curry', 410, 'lunch'], ['Chole Bhature', 650, 'lunch'],
   ['Lemon Rice', 360, 'lunch'], ['Dal Tadka', 260, 'dinner'], ['Chapati and Sabzi', 340, 'dinner'], ['Palak Paneer', 380, 'dinner'], ['Egg Curry', 300, 'dinner'],
   ['Grilled Fish', 350, 'dinner'], ['Mushroom Soup', 180, 'dinner'], ['Vegetable Khichdi', 320, 'dinner'], ['Tandoori Chicken', 420, 'dinner'], ['Roasted Peanuts', 160, 'snack'],
@@ -225,23 +225,18 @@ const foods = [
 ];
 foods.forEach(([foodName, calories, mealType], i) => {
   const date = localIsoDate(-(i % 6));
-  const macros = { protein_g: 5 + (i % 20), carbs_g: 10 + i, fats_g: 2 + (i % 9) };
   add('FDL', {
     module: 'Food Log entries', scenario: `Log ${foodName} for ${mealType}`,
-    description: `Add ${foodName} (${calories} kcal) as ${mealType} dated ${date}.`,
-    steps: 'Open Food Log; fill name, calories, macros, meal and date; save; check the API and the history row.',
-    testData: { food_name: foodName, calories, meal_type: mealType, date, ...macros },
-    expectedResult: 'Food entry added. The API stores the same values and the row appears in history.',
+    description: `Type only "${foodName}" as ${mealType} dated ${date}; nutrition is worked out from the name.`,
+    steps: 'Open Food Log; type the food name; pick meal and date; save; check the calculated API values and the history row.',
+    testData: { food_name: foodName, meal_type: mealType, date, expected_calories: calories },
+    expectedResult: `Food entry added with ${calories} kcal and protein, carbs and fat filled in; the row appears in history.`,
     execute: async (context) => {
       await ensureMatrixLogin(context);
       await setViewport(context.driver, 1440, 900);
       await clickNavigation(context.driver, 'Food Log');
       await waitForText(context.driver, 'Food Log');
       await fillTestId(context.driver, 'food-name', foodName);
-      await fillTestId(context.driver, 'food-calories', calories);
-      await fillTestId(context.driver, 'food-protein', macros.protein_g);
-      await fillTestId(context.driver, 'food-carbs', macros.carbs_g);
-      await fillTestId(context.driver, 'food-fat', macros.fats_g);
       await selectTestId(context.driver, 'food-meal-type', mealType);
       await fillTestId(context.driver, 'food-date', date);
       await clickTestId(context.driver, 'food-save');
@@ -250,10 +245,11 @@ foods.forEach(([foodName, calories, mealType], i) => {
       const log = logs.find((entry) => entry.food_name === foodName);
       assert.ok(log, `${foodName} should be stored`);
       assert.equal(log.calories, calories);
+      assert.ok(log.protein_g + log.carbs_g + log.fats_g > 0, 'macros should be filled in');
       assert.equal(log.meal_type, mealType);
       assert.equal(log.date, date);
       await findTextInRow(context.driver, `food-row-${log.id}`, foodName);
-      return `Stored food log ${log.id}: ${foodName}, ${calories} kcal, ${mealType}, ${date}`;
+      return `Stored food log ${log.id}: ${foodName}, ${calories} kcal (P ${log.protein_g}g, C ${log.carbs_g}g, F ${log.fats_g}g), ${mealType}, ${date}`;
     },
   });
 });

@@ -8,10 +8,6 @@ async function createFoodThroughUi(context, data) {
   await clickNavigation(context.driver, 'Food Log');
   await waitForText(context.driver, 'Food Log');
   await fillTestId(context.driver, 'food-name', data.food_name);
-  await fillTestId(context.driver, 'food-calories', data.calories);
-  await fillTestId(context.driver, 'food-protein', data.protein_g);
-  await fillTestId(context.driver, 'food-carbs', data.carbs_g);
-  await fillTestId(context.driver, 'food-fat', data.fats_g);
   await selectTestId(context.driver, 'food-meal-type', data.meal_type);
   await fillTestId(context.driver, 'food-date', data.date);
   await clickTestId(context.driver, 'food-save');
@@ -19,6 +15,7 @@ async function createFoodThroughUi(context, data) {
   const response = await apiRequest(context.apiBaseUrl, `/food_logs?user_id=${encodeURIComponent(context.integrationUser.id)}`);
   const log = response.food_logs.find((item) => item.food_name === data.food_name);
   assert.ok(log, `Flask must return newly created food ${data.food_name}`);
+  assert.equal(log.calories, data.calories, `${data.food_name} calories are worked out from the name`);
   await findTextInRow(context.driver, `food-row-${log.id}`, data.food_name);
   return log;
 }
@@ -87,10 +84,10 @@ const cases = [
     description: 'Create a meal in Food Log and confirm Home calories match Flask.',
     preconditions: 'The integration user is authenticated.',
     steps: 'Add a food entry; refresh Home; assert calories; delete the row.',
-    testData: { food_name: 'Journey Oats', calories: 410, protein_g: 18, carbs_g: 52, fats_g: 9, meal_type: 'breakfast', date: today },
+    testData: { food_name: 'Poha', calories: 250, meal_type: 'breakfast', date: today },
     expectedResult: 'Food Log, GET /food_logs, GET /get_home_data, and the Home energy card agree.',
     execute: async (context) => {
-      const data = { food_name: 'Journey Oats', calories: 410, protein_g: 18, carbs_g: 52, fats_g: 9, meal_type: 'breakfast', date: today };
+      const data = { food_name: 'Poha', calories: 250, meal_type: 'breakfast', date: today };
       const log = await createFoodThroughUi(context, data);
       const summary = await assertDashboardMetrics(context, { calories: data.calories });
       await deleteFoodThroughUi(context, log);
@@ -155,10 +152,10 @@ const cases = [
     description: 'Two accounts must only see their own food rows.',
     preconditions: 'Two Flask users exist.',
     steps: 'Create a primary food row; POST a second-user row; switch accounts; assert isolation; clean up.',
-    testData: { primary: 'Primary Salad', secondary: 'Other User Pasta' },
+    testData: { primary: 'Sprouts Salad', secondary: 'Other User Pasta' },
     expectedResult: 'Each account sees only its own food history.',
     execute: async (context) => {
-      const primaryData = { food_name: 'Primary Salad', calories: 280, protein_g: 10, carbs_g: 20, fats_g: 8, meal_type: 'lunch', date: today };
+      const primaryData = { food_name: 'Sprouts Salad', calories: 140, meal_type: 'lunch', date: today };
       const secondaryData = { food_name: 'Other User Pasta', calories: 700, protein_g: 30, carbs_g: 80, fats_g: 18, meal_type: 'dinner', date: today };
       const primaryLog = await createFoodThroughUi(context, primaryData);
       const secondaryResponse = await apiRequest(context.apiBaseUrl, '/food_logs', {
@@ -186,10 +183,10 @@ const cases = [
     description: 'Persisted food remains after a full session cycle.',
     preconditions: 'The integration user exists.',
     steps: 'Add food; logout; login; refresh; verify Food Log; delete.',
-    testData: { food_name: 'Recovery Rice', calories: 360, protein_g: 8, carbs_g: 70, fats_g: 4, meal_type: 'dinner', date: today },
+    testData: { food_name: 'Lemon Rice', calories: 360, meal_type: 'dinner', date: today },
     expectedResult: 'The same food row is recovered after logout/login/refresh.',
     execute: async (context) => {
-      const data = { food_name: 'Recovery Rice', calories: 360, protein_g: 8, carbs_g: 70, fats_g: 4, meal_type: 'dinner', date: today };
+      const data = { food_name: 'Lemon Rice', calories: 360, meal_type: 'dinner', date: today };
       const log = await createFoodThroughUi(context, data);
       await logoutThroughUi(context.driver);
       await loginThroughUi(context, context.integrationUser);
@@ -210,14 +207,14 @@ const cases = [
     description: 'Log food plus steps and confirm both Home cards.',
     preconditions: 'The integration user is authenticated.',
     steps: 'Add a meal and steps; refresh Home; assert calories and steps; delete both.',
-    testData: { food: 275, steps: 6400 },
+    testData: { food: 420, steps: 6400 },
     expectedResult: 'Home shows both calorie intake and steps for the same day.',
     execute: async (context) => {
       const food = await createFoodThroughUi(context, {
-        food_name: 'Combo Wrap', calories: 275, protein_g: 20, carbs_g: 24, fats_g: 9, meal_type: 'lunch', date: today,
+        food_name: 'Chicken Wrap', calories: 420, meal_type: 'lunch', date: today,
       });
       const health = await createHealthThroughUi(context, { metric: 'steps', value: 6400, date: today });
-      const summary = await assertDashboardMetrics(context, { calories: 275, steps: 6400 });
+      const summary = await assertDashboardMetrics(context, { calories: 420, steps: 6400 });
       await deleteFoodThroughUi(context, food);
       await deleteHealthThroughUi(context, health);
       return `Combined day: ${summary.calories} kcal and ${summary.daily_steps ?? summary.steps_count} steps.`;
@@ -227,18 +224,18 @@ const cases = [
     id: 'E2E008',
     module: 'Integration and E2E',
     scenario: 'Edited food updates dashboard calories',
-    description: 'Change meal calories and confirm Home follows the new total.',
+    description: 'Rename a meal; its calories are worked out again and Home follows the new total.',
     preconditions: 'The integration user is authenticated.',
-    steps: 'Add food; edit calories; refresh Home; assert new total; delete.',
-    testData: { original: 200, updated: 450 },
+    steps: 'Add Tomato Soup; rename it to Paneer Butter Masala; refresh Home; assert new total; delete.',
+    testData: { original: 120, updated: 450 },
     expectedResult: 'Home calories equal the edited food calories.',
     execute: async (context) => {
       const log = await createFoodThroughUi(context, {
-        food_name: 'Editable Soup', calories: 200, protein_g: 8, carbs_g: 18, fats_g: 6, meal_type: 'lunch', date: today,
+        food_name: 'Tomato Soup', calories: 120, meal_type: 'lunch', date: today,
       });
       await clickNavigation(context.driver, 'Food Log');
       await clickTestId(context.driver, `food-edit-${log.id}`);
-      await fillTestId(context.driver, 'food-calories', 450);
+      await fillTestId(context.driver, 'food-name', 'Paneer Butter Masala');
       await clickTestId(context.driver, 'food-save');
       await waitForText(context.driver, 'Food entry updated.');
       await assertDashboardMetrics(context, { calories: 450 });

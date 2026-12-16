@@ -4,6 +4,7 @@ from datetime import datetime
 from flask import Blueprint, jsonify, request
 
 from models import DailyHealthLog, DailyLog, FoodLog, User, WorkoutLog, db
+import nutrition
 
 health_tracking_bp = Blueprint('health_tracking', __name__)
 
@@ -44,6 +45,14 @@ def _food_json(log):
         'fats_g': log.fats_g,
         'meal_type': log.meal_type,
     }
+
+
+def _estimate_or_error(food_name):
+    found = nutrition.estimate(food_name)
+    if found is None:
+        raise ValueError(f'Could not work out the nutrition of "{food_name}". Try a common dish name, '
+                         'for example "Masala Dosa", "2 Idli" or "Chicken Biryani".')
+    return found
 
 
 def _health_json(log):
@@ -122,11 +131,18 @@ def food_logs():
         return jsonify({'status': 'error', 'message': 'food_name must be 100 characters or fewer'}), 400
     try:
         log_date = _parse_date(data.get('date'))
-        calories = _parse_number(data.get('calories'), 'calories', integer=True)
-        macros = {
-            field: _parse_number(data.get(field, 0), field)
-            for field in ('protein_g', 'carbs_g', 'fats_g')
-        }
+        estimated = None
+        if data.get('calories') in (None, ''):
+            # Only the name was given (web Food Log): work out calories and macros from it.
+            estimated = _estimate_or_error(food_name)
+            calories = estimated['calories']
+            macros = {field: estimated[field] for field in ('protein_g', 'carbs_g', 'fats_g')}
+        else:
+            calories = _parse_number(data.get('calories'), 'calories', integer=True)
+            macros = {
+                field: _parse_number(data.get(field, 0), field)
+                for field in ('protein_g', 'carbs_g', 'fats_g')
+            }
     except ValueError as error:
         return jsonify({'status': 'error', 'message': str(error)}), 400
     meal_type = str(data.get('meal_type', 'snack')).strip().lower()
@@ -137,7 +153,10 @@ def food_logs():
     db.session.add(log)
     _sync_food_summary(user_id, log_date)
     db.session.commit()
-    return jsonify({'status': 'success', 'message': 'Food log created', 'food_log': _food_json(log)}), 201
+    body = {'status': 'success', 'message': 'Food log created', 'food_log': _food_json(log)}
+    if estimated:
+        body['matched'] = estimated['matched']
+    return jsonify(body), 201
 
 
 @health_tracking_bp.route('/food_logs/<int:log_id>', methods=['PATCH', 'DELETE'])
@@ -165,6 +184,10 @@ def food_log_detail(log_id):
             if not food_name or len(food_name) > 100:
                 raise ValueError('food_name must contain 1 to 100 characters')
             updates['food_name'] = food_name
+            if 'calories' not in data and food_name != log.food_name:
+                # A renamed food gets its nutrition worked out again.
+                estimated = _estimate_or_error(food_name)
+                updates.update({field: estimated[field] for field in ('calories', 'protein_g', 'carbs_g', 'fats_g')})
         if 'calories' in data:
             updates['calories'] = _parse_number(data['calories'], 'calories', integer=True)
         for field in ('protein_g', 'carbs_g', 'fats_g'):
