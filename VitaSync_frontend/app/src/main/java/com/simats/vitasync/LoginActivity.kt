@@ -97,10 +97,10 @@ private fun LoginScreen(onNavigateToSignup: () -> Unit, onNavigateToHome: () -> 
                         Toast.makeText(context, "Login Successful!", Toast.LENGTH_SHORT).show()
                         onNavigateToHome()
                     } else {
-                        Toast.makeText(context, response.body()?.message ?: "Login Failed", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, response.body()?.message ?: RetrofitClient.errorMessage(response, "Login Failed"), Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
-                    Toast.makeText(context, "REAL ERROR: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, RetrofitClient.NO_CONNECTION, Toast.LENGTH_LONG).show()
                     e.printStackTrace()
                 } finally {
                     isLoading = false
