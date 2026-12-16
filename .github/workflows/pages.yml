@@ -1,0 +1,49 @@
+name: Deploy web app to GitHub Pages
+
+# Publishes the VitaSync web app at https://michellejoanna.github.io/PDD/ on every push to main.
+# The app calls the Flask API deployed on Vercel.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vitasync_web/VitaSync/package-lock.json
+      - name: Build
+        working-directory: vitasync_web/VitaSync
+        env:
+          VITE_BASE: /PDD/
+          VITE_API_BASE: https://pdd-lovat.vercel.app/api
+        run: |
+          npm ci
+          npx vite build
+          # Pages has no server-side routing: serve the app for deep links like /PDD/about too.
+          cp dist/index.html dist/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: vitasync_web/VitaSync/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,3 +1,4 @@
+import os
 """Request checks and response headers shared by every route.
 
 Rejects malformed JSON input with 400 instead of letting a route crash with 500, and adds
@@ -71,8 +72,22 @@ def init_app(app):
         # API clients get JSON errors (not Flask's HTML pages), so headers and parsing stay consistent.
         return jsonify({'status': 'error', 'message': error.description or error.name}), error.code
 
+    allowed_origins = {o.strip() for o in os.getenv('CORS_ORIGINS', 'https://michellejoanna.github.io').split(',') if o.strip()}
+
     @app.before_request
     def _validate_request():
+        if request.method == 'OPTIONS':  # CORS preflight: answered with headers only
+            return '', 204
         return validate_query_ids() or validate_json_body()
+
+    @app.after_request
+    def _cors(response):
+        origin = request.headers.get('Origin')
+        if origin in allowed_origins:
+            response.headers['Access-Control-Allow-Origin'] = origin
+            response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, DELETE, OPTIONS'
+            response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+            response.headers['Vary'] = 'Origin'
+        return response
 
     app.after_request(add_security_headers)

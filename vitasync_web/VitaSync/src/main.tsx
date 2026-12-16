@@ -5,6 +5,15 @@ import './index.css'
 import App from './App.tsx'
 import { BrowserRouter } from 'react-router-dom'
 
+// When the web app is hosted apart from the API (GitHub Pages), send its relative /api calls to VITE_API_BASE.
+// shortcut: patches fetch instead of editing ~30 call sites; replace with an api() helper if calls multiply.
+const apiBase = import.meta.env.VITE_API_BASE as string | undefined
+if (apiBase) {
+  const nativeFetch = window.fetch.bind(window)
+  window.fetch = (input, init) =>
+    nativeFetch(typeof input === 'string' && input.startsWith('/api/') ? apiBase + input.slice(4) : input, init)
+}
+
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   constructor(props: { children: ReactNode }) {
     super(props);
@@ -33,7 +42,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <App />
       </BrowserRouter>
     </ErrorBoundary>
