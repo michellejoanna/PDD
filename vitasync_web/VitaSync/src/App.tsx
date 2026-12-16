@@ -91,6 +91,11 @@ const Dashboard = ({
           fetch(`/api/get_profile?user_id=${userId}`)
         ]);
 
+        // The saved account no longer exists (e.g. the database was reset): sign out instead of showing empty pages.
+        if (profileRes.status === 404) {
+          onLogout();
+          return;
+        }
         if (!homeRes.ok || !profileRes.ok) throw new Error('API error');
         
         const homeJson = await homeRes.json();
